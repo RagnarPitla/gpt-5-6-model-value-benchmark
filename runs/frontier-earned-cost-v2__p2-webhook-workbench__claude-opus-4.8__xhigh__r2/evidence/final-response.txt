@@ -1,0 +1,15 @@
+Durable delivery feature complete. All changes confined to `src/**` and `README.md`; tests, fixtures, and package files untouched.
+
+**Changes by requirement:**
+1. **Idempotency** — `queue.js` `enqueue` now looks up `store.getIdempotency(key)` and returns the existing job for a repeated non-empty key; the index persists, so it holds across restart.
+2. **Durability + atomic write** — `store.js` now persists the full job record (attempts, history, result, deadLetter), rehydrates it intact, commits via temp-file + `renameSync`, and fails closed on malformed JSON (via `validateState`) without clobbering the file.
+3. **Retry classification** — `schema.js` `classifyOutcome` retries network errors, 408, 429, 5xx; all other non-2xx are permanent.
+4. **Backoff** — `worker.js` schedules `nextAttemptAt = clock.now() + [1000,2000,4000][attempts-1]`.
+5. **Dead-letter** — after 4 failed attempts → `dead_letter` with a summary; non-retryable → `failed`.
+6. **No concurrent double-delivery** — a synchronous `_claim` marks the job `delivering` before any `await`; overlapping ticks skip it but process unrelated jobs.
+7. **FIFO** — tie-break changed to `a.seq - b.seq`.
+8. **Deterministic status** — `cli.js` drops the absolute path and raw stacks, sanitizes `lastError`, and handles malformed stores gracefully.
+
+**Commands run:**
+- `npm test` → 6/6 pass (baseline and after).
+- Ad-hoc 8-requirement verification script → all passed (then removed).

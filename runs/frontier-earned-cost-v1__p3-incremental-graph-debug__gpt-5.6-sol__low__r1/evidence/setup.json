@@ -1,0 +1,7 @@
+{
+  "command": "python3 -m compileall -q src",
+  "duration_ms": 136,
+  "exit_code": 0,
+  "output": "setup.log",
+  "timed_out": false
+}

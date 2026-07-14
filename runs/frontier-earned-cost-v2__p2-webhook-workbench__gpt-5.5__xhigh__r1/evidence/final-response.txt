@@ -1,0 +1,3 @@
+Implemented durable delivery in `src/**/*.js` and updated `README.md`. Idempotent enqueue now survives `FileStore` restart, state/history are fully persisted via atomic temp-file replacement, retries use the injected clock with `1s/2s/4s` backoff, terminal failures use `dead_letter`, overlapping ticks claim jobs before delivery, FIFO ready ordering is preserved, and CLI status output is deterministic without paths/stacks.
+
+**Commands run:** `npm test -- --test-reporter=spec`, targeted `node --input-type=module` assertion script, and final `npm test`.

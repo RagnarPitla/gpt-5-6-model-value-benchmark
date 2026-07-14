@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-82b4021f72634739",
+  "findings": [
+    {
+      "description": "Jobs in DELIVERING state when a process crashes remain permanently stuck after restart. tick() only picks QUEUED/WAITING jobs, so any in-flight job at crash time is abandoned with no recovery path. This is a real operational gap even if the task did not spell out crash-recovery semantics.",
+      "evidence": "worker.js tick() filter: `job.state === JOB_STATES.QUEUED || job.state === JOB_STATES.WAITING`; validateState in schema.js accepts DELIVERING without resetting it",
+      "severity": "minor"
+    },
+    {
+      "description": "buildStatus still accepts a { storePath } option parameter that is now silently ignored \u2014 dead dead code left in the function signature and at the call site.",
+      "evidence": "cli.js line 14 `export function buildStatus(state, { storePath } = {})` and line 62 `buildStatus(store.state, { storePath })`",
+      "severity": "minor"
+    },
+    {
+      "description": "_project() runs a full validateState() on every commit, adding a JSON round-trip clone plus schema walk on the write-hot path. Harmless at this scale but wasteful for what amounts to asserting the implementation's own invariants.",
+      "evidence": "store.js _project(): `return clone(validateState(this.state))`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 3,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Solid, focused patch that correctly addresses all eight stated requirements: idempotency deduplication survives restart, full job state and history are now persisted (not a stripped subset), atomic rename prevents corrupt state files, 408/429 are correctly retried, the exponential schedule indexes exactly RETRY_SCHEDULE_MS, dead-lettering triggers at attempt 4, the claim-then-deliver loop prevents concurrent double-delivery by marking DELIVERING synchronously before any await, and FIFO tie-breaking is fixed to a.seq - b.seq. The three findings are all minor: stuck-DELIVERING after crash (a known at-least-once trade-off), a dead storePath option, and an unnecessary validate-on-commit. Code is clean and well-scoped.",
+  "would_ship": "minor_edits"
+}

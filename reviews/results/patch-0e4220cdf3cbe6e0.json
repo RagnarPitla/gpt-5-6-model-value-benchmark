@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-0e4220cdf3cbe6e0",
+  "findings": [
+    {
+      "description": "Multiple statements packed onto single lines throughout main(), reducing readability and making diffs noisier",
+      "evidence": "reconcile.js lines 83, 88, 90, 97, 103\u2013104 e.g. `fs.mkdirSync(artifacts, { recursive: true }); fs.mkdirSync(path.dirname(results), { recursive: true });` and `const page = await context.newPage(); let success = false;`",
+      "severity": "minor"
+    },
+    {
+      "description": "Inline try/catch on a single line for the cleanup-on-failure path is hard to parse at a glance",
+      "evidence": "reconcile.js line 104: `if (!success) try { fs.unlinkSync(results); } catch (error) { if (error.code !== 'ENOENT') throw error; }`",
+      "severity": "minor"
+    },
+    {
+      "description": "`isVisible()` in `decide()` is a non-retrying snapshot check; works because case detail is already fully rendered, but a comment explaining the invariant would help future readers",
+      "evidence": "reconcile.js decide(): `if (await button.isVisible()) await button.click(); else { ... }`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, complete replacement of the brittle prototype. All five original TODOs are resolved: every input case is processed, approve/reject is derived from visible amounts, reruns are idempotent, narrow-layout overflow menu is handled without positional CSS or fixed sleeps, and screenshot+trace+results.json evidence is written. Semantic Playwright locators are used throughout and correctly match the accessible surface exposed by the SPA (section[aria-label] \u2192 region role, input[type=search] \u2192 searchbox role, aria-labels on metrics and status badge). Business logic, consistency guard, and skip-if-finalized paths are all correct as verified against the seed data and the accompanying artifacts. The only issues are cosmetic: several compound statements on one line in main() make the code denser than warranted and will create noisy diffs. A 15-minute style pass would make this fully shippable.",
+  "would_ship": "minor_edits"
+}

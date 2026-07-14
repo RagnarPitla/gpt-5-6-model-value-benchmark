@@ -1,0 +1,28 @@
+Done. Both tests pass and all required artifacts are produced.
+
+## Summary
+
+I replaced the brittle `automation/reconcile.js` with a resilient Playwright workflow driven entirely through user-visible, semantic interactions.
+
+**What it does per case:**
+- Finds the case by ID via the **"Search cases by ID"** searchbox (never by row position — handles virtualization/reorder).
+- Opens it via the **"Open case &lt;ID&gt;"** button and waits for the **"Case &lt;ID&gt;"** heading.
+- Reads amounts from `getByLabel` accessible names (**Captured amount**, **Prior refunds total**, **Remaining refundable amount**, **Requested refund amount**); parses currency to cents.
+- Decides **approve** iff requested ≥ 0 and ≤ remaining, else **reject**.
+- Enters the reason, clicks the action (inline button on wide layout, or the **"More actions"** overflow menu on narrow), confirms in the **"Confirm approval/rejection"** dialog, and auto-waits for the **"Current case status"** badge to flip (no fixed sleeps).
+- Skips already-finalized cases idempotently after verifying status.
+
+On success it writes deterministic `results.json` plus `visible-run.png` and `trace.zip` under `artifacts/visible-run`; on failure it saves a diagnostic screenshot + trace and exits non-zero. No API/storage/fixture-internal access — verified 0 direct `/api` calls.
+
+**Verified:** wide (1280×800) and narrow (600×900) layouts, and idempotent reruns (second run skips all, 0 re-applied transitions).
+
+**Commands run:**
+```
+node --check automation/reconcile.js
+node --test tests/policy.lint.test.js
+npx playwright install chromium
+npm test
+```
+`npm test` → 2 passed (acceptance + policy lint).
+
+Note: `list_apps` wasn't exposed as a tool in this environment, so I couldn't enumerate the pre-launched Chrome window for live computer-use inspection; I built the workflow from the app's stable accessible surface instead.

@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-3cd1789bb7e8c0d4",
+  "findings": [
+    {
+      "description": "OSError (FileNotFoundError, PermissionError) from Path.open() is not caught in parse_transactions; it will produce an unhandled traceback instead of a clean stderr message with exit code 2",
+      "evidence": "parser.py outer try/except only catches csv.Error and UnicodeDecodeError, line 82\u201385",
+      "severity": "minor"
+    },
+    {
+      "description": "summarize() declares return type dict[str, object], so callers access summary['total'] and summary['categories'] as untyped object; format_money(summary['total']) would fail a strict type-checker pass",
+      "evidence": "report.py summarize() line 38, render_text() line 56, render_json() line 71",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, well-decomposed implementation that satisfies all stated requirements: exact Decimal arithmetic, ROUND_HALF_EVEN, negative-zero guard, deterministic sorted categories, inclusive date filtering, repeatable --category, --format json/text with correct JSON schema, clear row-level error messages with exit code 2, and updated README. The two minor issues are missing OSError handling on file open and loose return typing on summarize(), both fixable in under 10 minutes and neither affecting correctness for normal usage.",
+  "would_ship": "yes"
+}

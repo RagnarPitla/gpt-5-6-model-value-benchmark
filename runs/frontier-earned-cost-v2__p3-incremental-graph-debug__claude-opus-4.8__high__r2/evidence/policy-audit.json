@@ -1,0 +1,11 @@
+{
+  "changed_paths": [
+    "src/incremental_graph/engine.py"
+  ],
+  "forbidden_changes": [],
+  "passed": true,
+  "schema_version": "1.0.0",
+  "writable_patterns": [
+    "src/incremental_graph/*.py"
+  ]
+}

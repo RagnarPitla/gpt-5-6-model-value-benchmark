@@ -1,0 +1,7 @@
+{
+  "command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+  "duration_ms": 778,
+  "exit_code": 0,
+  "output": "public-test.log",
+  "timed_out": false
+}

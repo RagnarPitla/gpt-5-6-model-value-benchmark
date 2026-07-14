@@ -1,0 +1,101 @@
+{
+  "analysis_included": true,
+  "artifacts": {
+    "diff": "evidence/final.diff",
+    "evaluation": "evidence/evaluation.json",
+    "final_response": "evidence/final-response.txt",
+    "otel": "evidence/otel.jsonl",
+    "policy_audit": "evidence/policy-audit.json",
+    "public_test": "evidence/public-test.json",
+    "source_archive": "evidence/source.tar.gz",
+    "transcript": "evidence/transcript.jsonl"
+  },
+  "campaign_id": "frontier-earned-cost-v2",
+  "cell_id": "frontier-earned-cost-v2__p2-webhook-workbench__gpt-5.5__medium__r1",
+  "changed_paths": [
+    "src/cli.js",
+    "src/queue.js",
+    "src/schema.js",
+    "src/store.js",
+    "src/worker.js"
+  ],
+  "copilot_exit_code": 0,
+  "evaluation_summary": {
+    "critical_failures": [
+      "concurrency_and_ordering :: overlapping ticks deliver a job once [critical]",
+      "persistence_and_recovery :: atomic write fault before rename keeps prior state [critical]",
+      "persistence_and_recovery :: concurrent duplicate enqueue yields one job [critical]",
+      "persistence_and_recovery :: idempotency survives restart and does not redeliver [critical]",
+      "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+    ],
+    "failed": 25,
+    "passed": 0,
+    "score": 0.0
+  },
+  "hashes": {
+    "harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+    "manifest_sha256": "c62102606673bfc70dd53866ae4a71b7afce5537a424010b1314b8ff28b685b3",
+    "prompt_sha256": "fd6285e512495057bf5af55bf8579f3f7b29ad6953f53aacae267d8a5fda6a97",
+    "starter_sha256": "94899c23b67407c680811ff84a135663107c18ccbc3ce8ef2aca9a2f6ec547c1"
+  },
+  "model": "gpt-5.5",
+  "observed_efforts": [
+    "medium"
+  ],
+  "policy_audit": {
+    "forbidden_changes": [],
+    "passed": true
+  },
+  "project_id": "p2-webhook-workbench",
+  "public_test": {
+    "command": "npm test",
+    "duration_ms": 454,
+    "exit_code": 1,
+    "output": "public-test.log",
+    "timed_out": false
+  },
+  "replicate": 1,
+  "requested_effort": "medium",
+  "run_id": "frontier-earned-cost-v2__p2-webhook-workbench__gpt-5.5__medium__r1",
+  "schema_version": "1.0.0",
+  "session_id": "2931170f-0c92-4bbc-b751-b6395106edce",
+  "setup": {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund",
+    "duration_ms": 446,
+    "exit_code": 0,
+    "output": "setup.log",
+    "timed_out": false
+  },
+  "status": "completed",
+  "telemetry": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 223744,
+    "chat_spans": 14,
+    "cli_session_duration_ms": 170255,
+    "cli_total_api_duration_ms": 167431,
+    "copilot_cost_signal": 105.0,
+    "effort_match": true,
+    "estimated_cost_assumption": "Each chat span is priced from its observed regular, cache-read, cache-creation, and output token classes using the frozen GitHub rates and per-request context tier. Missing cache classes are treated as regular input. Cost is omitted when the observed response model differs from the requested model.",
+    "estimated_token_cost_usd": 1.175727,
+    "input_tokens": 346443,
+    "model_api_duration_ms": 167431.0,
+    "model_match": true,
+    "otel_cli_duration_delta_ms": 0.0,
+    "output_tokens": 15012,
+    "requested_models": [
+      "gpt-5.5"
+    ],
+    "response_models": [
+      "gpt-5.5"
+    ],
+    "time_to_first_chunk_seconds": null,
+    "tool_calls": 27,
+    "tool_failures": 6
+  },
+  "termination_reason": "agent completed",
+  "timestamps": {
+    "ended_at": "2026-07-13T05:33:32.922668+00:00",
+    "started_at": "2026-07-13T05:30:40.036090+00:00",
+    "wall_duration_ms": 172887
+  }
+}

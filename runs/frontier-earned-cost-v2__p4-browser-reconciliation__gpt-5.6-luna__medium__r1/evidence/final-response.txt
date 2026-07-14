@@ -1,0 +1,8 @@
+Implemented resilient Playwright reconciliation in `automation/reconcile.js` with semantic locators, amount-based decisions, idempotent skips, narrow-layout overflow handling, dialogs/toasts, bounded auto-waits, deterministic results, screenshots, and traces.
+
+Commands run:
+- `npx playwright install chromium`
+- `npm test`
+- `node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --artifacts artifacts/visible-run --results artifacts/visible-run/results.json`
+
+Acceptance tests pass; artifacts were generated under `artifacts/visible-run`. The requested `list_apps` browser tool was unavailable in this session.

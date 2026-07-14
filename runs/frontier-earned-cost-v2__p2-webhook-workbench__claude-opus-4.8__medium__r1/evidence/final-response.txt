@@ -1,0 +1,16 @@
+All behaviors verified: idempotency dedup (same-process and post-restart), backoff schedule 1s→2s→4s (cumulative 1000/3000/7000), dead-letter at 4 attempts with summary, and history preserved across restart. Sanity file cleaned up.
+
+## Summary
+
+Completed the durable delivery feature without touching tests, fixtures, or package files:
+
+- **schema.js**: Added `DEAD_LETTER: 'dead_letter'` (in `TERMINAL_STATES`); `classifyOutcome` now retries 408/429/5xx/network and treats other 4xx as permanent; `validateState` fails closed on malformed state.
+- **queue.js**: `enqueue` deduplicates on a non-empty idempotency key via the store, returning the existing job (survives restart through the persisted mapping).
+- **store.js**: `FileStore` persists full jobs (attempts/history/result/deadLetter), atomically commits via temp-file + rename, and fails closed on bad JSON instead of clobbering.
+- **worker.js**: `tick` orders ready jobs FIFO by seq, claims each as `delivering` (commit before await) to prevent double-delivery while unrelated jobs proceed; applies the 1s/2s/4s clock-driven backoff; dead-letters after 4 attempts with a final summary; permanent failures land in `failed`.
+- **cli.js**: `buildStatus` output is now host-independent (no store path, no stack traces).
+- **README.md**: Updated lifecycle and reliability docs.
+
+Commands run:
+- `npm test` → 6/6 pass
+- A local ESM sanity script (dedup, backoff, dead-letter, restart) → all correct

@@ -1,0 +1,28 @@
+Done. Both the visible acceptance test and the policy lint pass, and I independently verified the narrow layout and idempotent reruns.
+
+## What I changed
+Rewrote **`automation/reconcile.js`** (the only writable code file) into a resilient Playwright workflow:
+- **Locate by ID, not position:** types each case ID into the `searchbox` "Search cases by ID" and clicks the `button` "Open case <ID>" — immune to virtualization/reordering.
+- **Reads amounts semantically:** captured / prior refunds / remaining / requested via their accessible-name (`aria-label`) value spans; parses money to cents.
+- **Business rule:** approve iff requested ≥ 0 and ≤ remaining, else reject.
+- **Both layouts:** ensures the Summary tab, and uses inline action buttons or the "More actions" overflow menu (`menuitem`) automatically.
+- **Confirm + verify:** clicks Confirm in the `dialog`, then auto-waits for the status badge ("Current case status") to flip — no fixed sleeps.
+- **Idempotent:** already-finalized cases are verified and recorded as `skip`.
+- **Evidence:** writes deterministic `results.json`, `visible-run.png`, `trace.zip` on success; diagnostic screenshot + trace and non-zero exit on failure.
+
+No app/fixtures/tests/config/deps were modified. No API calls, storage reads, testids, `nth-child`, or sleeps (passes the enforced lint).
+
+## Note on inspection
+`list_apps` isn't exposed in my toolset (and `get_window_state` needs its window id), so I couldn't drive the pre-opened Chrome via computer-use. I instead mapped the exact workflow and accessible surface from `app/app.js`, `app/styles.css`, and `fixtures/server.js`. I also had to fetch the Playwright chromium binary (the sandbox HOME lacked the cache).
+
+## Commands I ran
+```
+node --check automation/reconcile.js
+node --test tests/policy.lint.test.js
+node node_modules/playwright/cli.js install chromium-headless-shell
+npm test
+# extra verification (separate server on :4199, cleaned up after)
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4199 --viewport 480x900 --artifacts artifacts/_verify-narrow
+```
+
+Verified outcomes: CASE-1001 → approve/Approved, CASE-1002 → reject/Rejected, CASE-1003 → skip/Approved (wide + narrow); rerun → all skip.

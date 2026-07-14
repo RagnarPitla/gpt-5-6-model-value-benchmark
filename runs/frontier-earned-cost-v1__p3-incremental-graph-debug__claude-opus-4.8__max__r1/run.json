@@ -1,0 +1,90 @@
+{
+  "analysis_included": true,
+  "artifacts": {
+    "diff": "evidence/final.diff",
+    "evaluation": "evidence/evaluation.json",
+    "final_response": "evidence/final-response.txt",
+    "otel": "evidence/otel.jsonl",
+    "policy_audit": "evidence/policy-audit.json",
+    "public_test": "evidence/public-test.json",
+    "source_archive": "evidence/source.tar.gz",
+    "transcript": "evidence/transcript.jsonl"
+  },
+  "campaign_id": "frontier-earned-cost-v1",
+  "cell_id": "frontier-earned-cost-v1__p3-incremental-graph-debug__claude-opus-4.8__max__r1",
+  "changed_paths": [
+    "src/incremental_graph/engine.py"
+  ],
+  "copilot_exit_code": 0,
+  "evaluation_summary": {
+    "critical_failures": [],
+    "failed": 0,
+    "passed": 21,
+    "score": 100.0
+  },
+  "hashes": {
+    "manifest_sha256": "95f9a30bffc7a5f00c356ca7a80bbcbd33f007aeb4e9afbaf54b75dff0376d5c",
+    "prompt_sha256": "fc523b3dcb1862d60542f21bb9ab12479a1a4c12ebb1b385a3af3ab742b0603d",
+    "starter_sha256": "7e4586263c1c15a266637c8f5823c7b0d95e7803eab0cdc66fb4b1770b366b94"
+  },
+  "model": "claude-opus-4.8",
+  "observed_efforts": [
+    "max"
+  ],
+  "policy_audit": {
+    "forbidden_changes": [],
+    "passed": true
+  },
+  "project_id": "p3-incremental-graph-debug",
+  "public_test": {
+    "command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+    "duration_ms": 185,
+    "exit_code": 0,
+    "output": "public-test.log",
+    "timed_out": false
+  },
+  "replicate": 1,
+  "requested_effort": "max",
+  "run_id": "frontier-earned-cost-v1__p3-incremental-graph-debug__claude-opus-4.8__max__r1",
+  "schema_version": "1.0.0",
+  "session_id": "bc1713d2-a449-4a51-959c-04390fec6848",
+  "setup": {
+    "command": "python3 -m compileall -q src",
+    "duration_ms": 399,
+    "exit_code": 0,
+    "output": "setup.log",
+    "timed_out": false
+  },
+  "status": "completed",
+  "telemetry": {
+    "cache_creation_input_tokens": 95945,
+    "cache_read_input_tokens": 1011173,
+    "chat_spans": 23,
+    "cli_session_duration_ms": 657903,
+    "cli_total_api_duration_ms": 646857,
+    "copilot_cost_signal": 345.0,
+    "effort_match": true,
+    "estimated_cost_assumption": "Each chat span is priced from its observed regular, cache-read, cache-creation, and output token classes using the frozen GitHub rates and per-request context tier. Missing cache classes are treated as regular input. Cost is omitted when the observed response model differs from the requested model.",
+    "estimated_token_cost_usd": 2.39790775,
+    "input_tokens": 1108876,
+    "model_api_duration_ms": 646857.0,
+    "model_match": true,
+    "otel_cli_duration_delta_ms": 0.0,
+    "output_tokens": 51355,
+    "requested_models": [
+      "claude-opus-4.8"
+    ],
+    "response_models": [
+      "claude-opus-4.8"
+    ],
+    "time_to_first_chunk_seconds": null,
+    "tool_calls": 34,
+    "tool_failures": 1
+  },
+  "termination_reason": "agent completed",
+  "timestamps": {
+    "ended_at": "2026-07-13T02:33:29.946747+00:00",
+    "started_at": "2026-07-13T02:22:28.987291+00:00",
+    "wall_duration_ms": 660959
+  }
+}

@@ -1,0 +1,10 @@
+Implemented resilient, semantic Playwright reconciliation with business-rule decisions, idempotency, responsive overflow handling, dialog/toast verification, deterministic results, screenshots, and traces.
+
+Commands run:
+```bash
+npx playwright install chromium
+npm test
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 640x800 --artifacts artifacts/narrow-check --results artifacts/narrow-check/results.json
+```
+
+`npm test` passes both acceptance and policy tests.

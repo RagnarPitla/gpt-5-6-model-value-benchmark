@@ -1,0 +1,9 @@
+Repaired the incremental engine.
+
+- **Root causes:** incorrect reverse traversal, thread-keyed flights, retained failed flights, unstable global cycle tracking, and non-atomic mutation/publication checks.
+- **Changes:** deterministic BFS/DFS, shared versioned flights, exception retry cleanup, stale-result retries, and narrow graph→engine synchronization.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 tests passed.
+- Deterministic event-based concurrency/mutation checks.
+- Hash-seed variants and `python3 -m compileall -q src`.

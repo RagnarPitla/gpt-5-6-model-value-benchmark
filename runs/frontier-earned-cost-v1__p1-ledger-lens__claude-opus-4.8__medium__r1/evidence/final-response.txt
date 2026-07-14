@@ -1,0 +1,17 @@
+All edge cases pass correctly. Temp files cleaned up.
+
+## Summary
+
+Implemented the `report` reporting feature across the existing modules without touching tests, fixtures, deps, or the public command name:
+
+- **models.py** — `Transaction.amount` is now `Decimal`, `date` a `date` object.
+- **parser.py** — validating parser raising `ParseError` for invalid dates, blank required fields, non-finite amounts, and malformed rows; amounts parsed as exact `Decimal`.
+- **report.py** — filtering by category/date range, exact decimal summation, `ROUND_HALF_EVEN` currency rounding, negative-zero normalization, deterministic category ordering, and `text`/`json` renderers (JSON has `record_count`, `total`, `categories` as two-decimal strings).
+- **cli.py** — added `--category` (repeatable), inclusive `--from`/`--to`, `--format`; parse errors go to stderr with exit code 2.
+- **README.md** — documented the new usage and flags.
+
+Verified: clean-file output preserved, half-even rounding (2.005→2.00, 2.015→2.02), no `-0.00`, non-finite/blank/malformed rejected with exit 2, repeatable categories.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → all 6 pass
+- Focused edge-case checks for negative zero, ROUND_HALF_EVEN, non-finite/blank/malformed rows, and repeatable `--category`

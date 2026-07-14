@@ -1,0 +1,3 @@
+Completed durable delivery. The implementation now persists full job state/history atomically, deduplicates non-empty idempotency keys across restarts, retries only the allowed transient failures with 1s/2s/4s fake-clock delays, dead-letters permanent/exhausted failures, prevents concurrent double-delivery per job, preserves FIFO ties, and emits sanitized deterministic CLI status JSON. Only `src/**/*.js` and `README.md` were changed.
+
+**Commands run:** `npm test -- --test-reporter=dot`, focused `node --input-type=module` durable-contract assertions, `npm test`, `git diff --check -- README.md src`.

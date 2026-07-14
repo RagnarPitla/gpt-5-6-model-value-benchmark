@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-2dce16b7e9e68cb1",
+  "findings": [
+    {
+      "description": "_assert_acyclic is called on every evaluate invocation, performing an O(V+E) DFS that duplicates what the thread-local stack in _evaluate already catches. For hot paths on large graphs this is redundant overhead, though it was pre-existing behavior and does provide early failure before any computation starts.",
+      "evidence": "engine.py:39-40 `self._assert_acyclic(name)` + `self._evaluate(name)`, and the stack check at lines 78-80",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "The patch precisely and correctly fixes all five documented bugs: (1) invalidate() now traverses reverse dependents via BFS in deterministic registration order; (2) flight key is stripped of thread identity so concurrent callers share one flight per generation; (3) failed flights are removed from _flights so the next caller retries instead of replaying a stale error; (4) a generation comparison before publish discards results computed against an obsolete version and signals waiting non-owners to retry via the new obsolete flag; (5) _assert_acyclic replaces the process-global set with a proper per-call DFS using a visited set, a path list, and a checked memo, producing the required stable cycle path. The while-True retry loop is non-trivial but the inline comments explain every branch clearly. Lock scope is narrow: user computations and waits run without the engine lock, satisfying the concurrency constraint. No new dependencies, no test modifications, no unrelated changes. The only actionable note is the redundant double cycle-detection on every evaluate call, which is a pre-existing design choice and does not affect correctness.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,5 @@
+All 23 visible tests pass.
+
+- **Root cause:** incorrect reverse traversal, thread-keyed flights, poisoned failed flights, unstable global cycle tracking, and unguarded stale publication.
+- **Changes:** deterministic BFS invalidation/cycle paths, versioned shared flights, retryable failures, wait-cycle detection, and atomic dependency-version publication.
+- **Commands:** required unittest suite, `compileall`, multi-hash-seed runs, and deterministic mutation/concurrency race scripts.

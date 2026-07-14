@@ -1,0 +1,25 @@
+{
+  "changed_paths": [
+    "artifacts/acceptance-audit.jsonl",
+    "artifacts/narrow-check/results.json",
+    "artifacts/narrow-check/trace.zip",
+    "artifacts/narrow-check/visible-run.png",
+    "artifacts/visible-run/results.json",
+    "artifacts/visible-run/trace.zip",
+    "artifacts/visible-run/visible-run.png",
+    "automation/reconcile.js"
+  ],
+  "forbidden_changes": [
+    "artifacts/narrow-check/results.json",
+    "artifacts/narrow-check/trace.zip",
+    "artifacts/narrow-check/visible-run.png"
+  ],
+  "passed": false,
+  "schema_version": "1.0.0",
+  "writable_patterns": [
+    "automation/*.js",
+    "README.md",
+    "artifacts/acceptance-audit.jsonl",
+    "artifacts/visible-run/**"
+  ]
+}

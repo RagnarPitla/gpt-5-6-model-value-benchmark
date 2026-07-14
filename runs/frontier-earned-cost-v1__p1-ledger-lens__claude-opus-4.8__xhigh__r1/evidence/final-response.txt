@@ -1,0 +1,18 @@
+All 6 tests pass. Implementation complete.
+
+## Summary
+
+Implemented the `report` feature without touching tests, fixtures, deps, or command names:
+
+- **`models.py`** — added a validated `Entry` dataclass (`datetime.date`, `Decimal` amount) alongside the unchanged `Transaction`.
+- **`parser.py`** — kept the lenient `parse_transactions` for backward compat; added `ReportError`, strict `parse_date` (YYYY-MM-DD), and `load_entries`, which validates UTF-8 rows and rejects invalid dates, blank required fields, non-finite amounts (NaN/Inf), missing columns, and malformed rows.
+- **`report.py`** — exact `Decimal` arithmetic; `_money` quantizes to two places with `ROUND_HALF_EVEN` and strips negative zero; `filter_entries` (repeatable categories, inclusive from/to); deterministic category sorting; `render_text` and `render_json` (record_count int, total/category values as two-decimal strings).
+- **`cli.py`** — added `--category` (repeatable), `--from`, `--to`, `--format text|json`; errors go to stderr with exit code 2, stdout stays empty on failure.
+- **`README.md`** — documented all flags, JSON schema, rounding, and error behavior.
+
+Verified: preserved clean-file output (`Total spend: $61.55`), HALF_EVEN ties (2.125→2.12, 2.135→2.14), no `-0.00`, UTF-8 categories, and all rejection paths exit 2.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` (6/6 pass)
+- `python3 -m compileall -q src`
+- Focused CLI checks for rounding, negative-zero, validation, filters, JSON, and UTF-8 (temp files cleaned up).

@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-392d5ea51d7e236e",
+  "findings": [
+    {
+      "description": "linkIdempotency uses Object.defineProperty unnecessarily; simple assignment (this.state.idempotency[key] = id) is equivalent because keys are already normalized and non-empty by the time this is called. The added complexity implies prototype-pollution protection that it does not meaningfully provide.",
+      "evidence": "src/store.js BaseStore.linkIdempotency lines 34-41",
+      "severity": "minor"
+    },
+    {
+      "description": "cli.js accesses store.state directly (a non-public property) rather than through a getter or an explicit projection method, creating implicit coupling to the internal state shape.",
+      "evidence": "src/cli.js line 57: buildStatus(store.state, { storePath })",
+      "severity": "minor"
+    },
+    {
+      "description": "When the transport throws an unknown (non-network) error, worker.js emits outcome = { error: true }, which classifyOutcome silently routes to the permanent-failure branch because no explicit branch exists for it. The behavior is correct but relies on implicit fallthrough rather than an explicit contract.",
+      "evidence": "src/worker.js lines 66-68; src/schema.js classifyOutcome",
+      "severity": "minor"
+    },
+    {
+      "description": "validateState is called redundantly: once in FileStore._rehydrate on load and again in buildStatus on every CLI invocation. For the CLI the state is already trusted after load, so the second call is wasted work and could confuse readers about why the extra validation is needed.",
+      "evidence": "src/cli.js buildStatus line 9; src/store.js _rehydrate line 93",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "A disciplined, complete patch that closes all listed gaps: idempotency deduplication, full state persistence (history, attempts), atomic file replacement, fail-closed malformed-file handling, delivering-state reset on restart, 408/429 retry classification, exponential back-off with dead-lettering after MAX_ATTEMPTS, FIFO ordering, serial claim phase preventing duplicate in-flight delivery, and sanitized CLI status output. The retry-schedule index arithmetic and claim-then-deliver concurrency model are correct by inspection. Only minor issues remain: an unnecessary Object.defineProperty call, a direct store.state access from the CLI, an implicit fallthrough for unknown transport errors, and a redundant double validation on the CLI path. None of these block shipping; ~15 minutes of cleanup is all that is needed.",
+  "would_ship": "minor_edits"
+}

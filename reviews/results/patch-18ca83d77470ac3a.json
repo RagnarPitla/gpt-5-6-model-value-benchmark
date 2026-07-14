@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-18ca83d77470ac3a",
+  "findings": [
+    {
+      "description": "Stale call site: buildStatus second argument was not removed after signature change. `buildStatus(store.state, { storePath })` silently ignores `{ storePath }` in JS, harmless but misleading.",
+      "evidence": "src/cli.js:58 \u2014 `const status = buildStatus(store.state, { storePath });` vs updated signature `export function buildStatus(state)` (cli.js:14)",
+      "severity": "minor"
+    },
+    {
+      "description": "Stale INCOMPLETE comment contradicts the now-complete implementation of validateState.",
+      "evidence": "src/schema.js:86-88 \u2014 comment still reads \"INCOMPLETE: the starter does not actually validate reloaded state\" but the function now validates version, seq, idempotency, and per-job fields",
+      "severity": "minor"
+    },
+    {
+      "description": "`_rehydrate` now blindly clones disk objects without providing defaults for optional job fields (history, attempts, deadLetter, result). Jobs persisted by an older schema version missing these fields would cause runtime errors in _deliver.",
+      "evidence": "src/store.js:101-105 \u2014 `jobs[id] = clone(job)` with no field defaulting, vs old code that set `attempts: 0`, `history: []`, `result: null`, `deadLetter: null`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All eight task requirements are correctly implemented: idempotency deduplication (including across restarts), atomic temp-then-rename persistence, full attempt history survival on restart, correct HTTP 408/429/5xx retry classification, 1s/2s/4s exponential backoff, four-attempt dead-letter termination, inFlight set preventing concurrent double delivery, and FIFO seq-based ordering. The Worker constructor also properly recovers DELIVERING jobs to QUEUED on startup. Three minor issues remain: a stale unused argument at the buildStatus call site in cli.js, a stale INCOMPLETE doc comment in schema.js, and a lack of field defaulting in _rehydrate that could cause crashes when loading state written by an older schema. All are easily fixed in under 10 minutes.",
+  "would_ship": "minor_edits"
+}

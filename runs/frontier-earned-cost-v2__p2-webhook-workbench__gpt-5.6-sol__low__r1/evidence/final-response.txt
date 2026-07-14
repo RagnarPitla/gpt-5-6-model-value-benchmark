@@ -1,0 +1,5 @@
+Implemented durable delivery across queue, file persistence, retries, dead-lettering, concurrency, FIFO ordering, and deterministic CLI status.
+
+Commands run:
+- `npm test` — 6/6 passed
+- `node src/cli.js status --store .status-tmp/state.json`

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-481cf7f1f72277c3",
+  "findings": [
+    {
+      "description": "Engine reaches into graph._lock directly in _publish_if_current to enforce a graph\u2192engine lock-ordering invariant. The invariant is real and correct, but it is implicit; a future refactor of either class could silently violate it and cause deadlocks. A class-level comment or dedicated lock-order note would make this safe.",
+      "evidence": "engine.py _publish_if_current: `with self.graph._lock:` \u2026 `with self._lock:`",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify is called inside register() while holding graph._lock, which bumps _generation for every newly-registered node from 0 to 1 even when no engine is attached. Harmless, but surprises readers who expect generation to start at 0 and adds a pointless invalidation on every registration.",
+      "evidence": "graph.py register(): self._notify(name) inside `with self._lock:`",
+      "severity": "minor"
+    },
+    {
+      "description": "In the non-owner wait path, the generation re-check under engine._lock and the `return flight.value` are not atomic. A mutation arriving between the lock release and the return lets the non-owner return a value that has already been logically invalidated. This is a pre-existing race-at-the-evaluate-invalidate boundary and is unlikely to surface in practice, but it is not addressed.",
+      "evidence": "engine.py _evaluate non-owner branch: `with self._lock: if generation != \u2026 continue` then `return flight.value, flight.generation`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Solid, targeted repair of all five documented bugs: reverse-closure invalidation direction, flight keying by (name,generation) instead of thread identity, error flights cleaned up to allow retry, revision-based obsolete-result discard in _publish_if_current, and per-call thread-local cycle detection with correct path order. Lock ordering (graph\u2192engine) is consistent throughout and deadlock-free. The _notify relocation inside the graph lock correctly closes the race window in replace/remove. Minor issues are a non-obvious cross-module lock coupling, a harmless extra generation bump on register, and a narrow non-atomic window in the non-owner return path. Ready to ship with light documentation improvements.",
+  "would_ship": "minor_edits"
+}

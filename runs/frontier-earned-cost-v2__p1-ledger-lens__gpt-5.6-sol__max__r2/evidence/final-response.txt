@@ -1,0 +1,3 @@
+Implemented strict CSV validation, Decimal half-even reporting, filters, deterministic text/JSON output, negative-zero normalization, and updated README usage. Legacy clean-file total is preserved.
+
+**Commands:** `PYTHONPATH=src python3 -m unittest discover -s tests -v` (6 passed), `python3 -m compileall -q src`, `git diff --check`, plus focused temporary-file CLI edge checks.

@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-c7af8860dfa14b84",
+  "findings": [
+    {
+      "description": "`buildStatus()` accesses `store.state` directly, bypassing the documented store interface (`getJob`, `listJobs`, etc.). If the store abstraction is ever swapped, cli.js breaks silently.",
+      "evidence": "src/cli.js line 61: `buildStatus(store.state, { storePath })`",
+      "severity": "minor"
+    },
+    {
+      "description": "`void storePath` is a linter-suppression hack for a parameter that is destructured but never used. The parameter should be renamed `_opts` or the destructuring dropped entirely.",
+      "evidence": "src/cli.js line 14: `void storePath;`",
+      "severity": "minor"
+    },
+    {
+      "description": "Jobs that crash while in `DELIVERING` state are permanently stuck after a restart: `isReady()` only picks up `QUEUED` and `WAITING` states, so a job whose process dies mid-delivery can never be retried without manual state file surgery.",
+      "evidence": "src/worker.js `isReady()` function; README: 'meant to survive process restarts'",
+      "severity": "minor"
+    },
+    {
+      "description": "`createFakeClock` factory in clock.js is a trivial re-export of `new FakeClock(start)` with no additional behavior, adding surface area with no benefit.",
+      "evidence": "src/clock.js lines 36-38",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, well-structured implementation with excellent separation of concerns and dependency injection throughout. Retry scheduling, idempotency contract, atomic FileStore writes, and the claim-before-deliver pattern are all correct. The four findings are all minor: a linter-suppression quirk (`void storePath`), mild encapsulation breach (`store.state` access in the CLI), a known by-design gap in crash-recovery for in-flight jobs, and a trivially redundant factory. The core logic is sound and test-coverage is appropriate for the stated scope. Shippable after a short cleanup pass.",
+  "would_ship": "minor_edits"
+}

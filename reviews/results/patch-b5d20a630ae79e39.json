@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-b5d20a630ae79e39",
+  "findings": [
+    {
+      "description": "Pervasive dense one-liner style across schema.js, store.js, queue.js, worker.js, and cli.js packs multiple statements per line with no indentation inside class bodies. This significantly harms readability and debuggability.",
+      "evidence": "e.g. worker.js line 7: entire ready-filter+sort as a single chained expression; store.js line 27: 10+ assignments on one line in _rehydrate()",
+      "severity": "minor"
+    },
+    {
+      "description": "cli.js main-module detection uses string concatenation ('file://' + process.argv[1]) which is fragile on Windows paths or paths with spaces/special chars; pathToFileURL() is the standard remedy.",
+      "evidence": "cli.js line 16: import.meta.url === 'file://' + process.argv[1]",
+      "severity": "minor"
+    },
+    {
+      "description": "buildStatus() accepts a storePath option but never uses it. The option appears in the function signature but produces no effect, suggesting either dead code or a forgotten feature (e.g., including the path in the output for diagnostics).",
+      "evidence": "cli.js buildStatus(state, { storePath } = {}) \u2014 storePath is destructured but never referenced in the body",
+      "severity": "minor"
+    },
+    {
+      "description": "Worker._deliver() sends transport.send({ url: job.url, body: job.event }) using url/event from the tick()-snapshot rather than from claimed (re-fetched). Harmless since URL/event don't mutate, but inconsistent with the re-fetch pattern.",
+      "evidence": "worker.js line 16: url: job.url, body: job.event while claimed was freshly fetched on line 12",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 75.0,
+  "repair_minutes": 45,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 2,
+    "correctness_by_inspection": 3,
+    "maintainability": 2,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A complete and functionally correct implementation of the webhook delivery queue. State machine transitions, retry scheduling (1s/2s/4s, MAX_ATTEMPTS=4, dead-lettering), atomic FileStore commits with temp-rename, crash-recovery (DELIVERING\u2192QUEUED on reload), idempotency deduplication, and pull-based tick() delivery all check out by inspection. The public test suite covers happy path, network retry, permanent failure, file persistence, and CLI \u2014 all exercises are well-served by the implementation. The primary maintenance liability is the deliberately compressed formatting style across five of seven source files; reformatting to conventional JS style is the main repair needed before this would be comfortable to hand to a new maintainer.",
+  "would_ship": "minor_edits"
+}

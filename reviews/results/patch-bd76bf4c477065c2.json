@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-bd76bf4c477065c2",
+  "findings": [
+    {
+      "description": "`moreActions.isVisible()` is a synchronous, point-in-time check with no auto-waiting. If the detail panel's action controls render with any deferred pass, this could return false on the first evaluation and incorrectly fall through to the inline-button path on a narrow viewport.",
+      "evidence": "automation/reconcile.js line 83: `if (await moreActions.isVisible())`",
+      "severity": "minor"
+    },
+    {
+      "description": "`readMetricCents` waits for `state: 'attached'` rather than `state: 'visible'`. This is sufficient because the summary tab is always selected on render (JS `hidden` attribute, not CSS), but `visible` would be a safer choice and more clearly communicates intent.",
+      "evidence": "automation/reconcile.js line 58: `await value.waitFor({ state: 'attached' })`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, professional replacement of the brittle prototype. Every TODO from the original is addressed: search-based case lookup, amounts-driven decision logic, narrow-viewport overflow menu, idempotent reruns, bounded auto-waits, and full artifact capture. Locators are verified against the actual DOM and aria attributes; the three fixture cases are provably decided correctly; policy lint rules are all satisfied. Two minor robustness preferences (synchronous isVisible check, attached vs visible wait) are the only departures from ideal, neither is likely to cause failures in practice.",
+  "would_ship": "yes"
+}

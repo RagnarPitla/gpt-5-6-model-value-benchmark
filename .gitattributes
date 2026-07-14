@@ -1,0 +1,3 @@
+*.tar.gz binary
+runs/**/evidence/final.diff binary
+runs/**/evidence/final-response.txt binary

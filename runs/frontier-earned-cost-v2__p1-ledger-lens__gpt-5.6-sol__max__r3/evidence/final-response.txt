@@ -1,0 +1,3 @@
+Implemented strict CSV validation, Decimal/half-even reporting, filters, deterministic text/JSON output, negative-zero normalization, and updated README usage.
+
+**Commands run:** unit tests (6 passed), `compileall`, `git diff --check`, and focused CLI checks for malformed input, filtering, precision, rounding, and negative zero.

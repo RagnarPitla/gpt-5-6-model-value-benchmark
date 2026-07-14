@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-189ddbc426a11e52",
+  "findings": [
+    {
+      "description": "`_exact_sum` is significantly over-engineered. Python's default Decimal context (28 digits) is already exact for any realistic financial ledger. The bespoke precision/Emax/Emin calculation adds ~25 lines of complex code that buys nothing in practice and is difficult to reason about or maintain.",
+      "evidence": "src/ledger_lens/report.py lines 40-64: manual exponent alignment, carry-digit calculation, and localcontext manipulation around a plain `sum()`",
+      "severity": "minor"
+    },
+    {
+      "description": "`_format_money` applies a similar unnecessary `localcontext` guard. For amounts already validated as finite Decimals, a plain `.quantize(_CENT, rounding=ROUND_HALF_EVEN)` in default context is always correct.",
+      "evidence": "src/ledger_lens/report.py lines 86-98: localcontext with Emax/Emin/prec overrides around a single quantize call",
+      "severity": "minor"
+    },
+    {
+      "description": "`ReportSummary` is a `frozen=True` dataclass but its `categories` field is a plain mutable `dict`. The frozen guarantee is shallow; a caller could mutate the dict contents undetected.",
+      "evidence": "src/ledger_lens/report.py line 17: `categories: dict[str, Decimal]`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "Solid, complete implementation that satisfies every stated requirement: all four CLI flags, inclusive date filtering, exact Decimal arithmetic with ROUND_HALF_EVEN, negative-zero suppression, deterministic category ordering, full error reporting to stderr with exit code 2, and README update. The parser's validation is thorough (missing/duplicate/blank columns, malformed rows, non-finite amounts, Unicode errors). The primary weakness is that `_exact_sum` and `_format_money` both carry unnecessary complexity around Decimal context management\u2014real financial ledger amounts fit trivially in the default 28-digit precision, making the bespoke precision arithmetic a maintenance liability with no practical benefit.",
+  "would_ship": "minor_edits"
+}

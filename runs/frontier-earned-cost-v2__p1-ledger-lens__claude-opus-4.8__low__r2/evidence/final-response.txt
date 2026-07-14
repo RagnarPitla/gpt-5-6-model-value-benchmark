@@ -1,0 +1,15 @@
+All checks pass. Negative zero is normalized to `0.00`, validation returns exit code 2 with clear messages, and clean-file behavior is preserved.
+
+## Summary
+
+Implemented the full `report` feature across the existing modules (no test/fixture/dependency/command changes):
+
+- **`models.py`** — `Transaction.date` is now `datetime.date`, `amount` is `Decimal`.
+- **`parser.py`** — Added `ParseError`; validates required columns, blank fields, invalid dates, non-finite amounts, and malformed rows (wrong field count), using exact `Decimal` amounts.
+- **`report.py`** — `render_text`/`render_json` with `ROUND_HALF_EVEN` two-place quantization, negative-zero normalization, and deterministic category ordering by name. JSON emits `record_count`, `total`, `categories` as two-decimal strings.
+- **`cli.py`** — Added repeatable `--category`, inclusive `--from`/`--to`, and `--format text|json`; maps parse/OS errors to stderr + exit code 2.
+- **`README.md`** — Documented new usage and flags.
+
+### Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 6 passed
+- Focused CLI checks for negative-zero, non-finite amount, blank field, malformed row, and clean file (all behaved correctly).

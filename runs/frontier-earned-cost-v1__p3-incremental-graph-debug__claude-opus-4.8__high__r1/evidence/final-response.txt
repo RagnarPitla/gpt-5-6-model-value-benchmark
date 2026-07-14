@@ -1,0 +1,21 @@
+All 23 tests pass. I only modified `src/incremental_graph/engine.py`.
+
+## Root-cause summary
+Five defects in `engine.py`:
+1. **`invalidate` walked dependencies, not reverse dependents** — never propagated transitively and returned wrong order.
+2. **Flight key included `get_ident()`** — concurrent callers of the same node each ran their own computation instead of sharing one.
+3. **Failed flights were left in the map** — a first exception poisoned all future retries (deadlock/permanent error).
+4. **No obsolete-version check before publish** — a value computed from a version invalidated mid-flight could be cached/returned.
+5. **`_assert_acyclic` used a process-global set + `sorted()`** — non-deterministic, cross-thread interference, and wrong cycle path order.
+
+## Changes
+- **`invalidate`**: BFS over `graph.dependents(...)` with a seen-set, bumping generation and clearing cache in registration order (fixes transitive + stable-order semantics).
+- **Flights keyed by `name`** and matched by generation; callers share one flight regardless of thread. Split evaluation into `_evaluate_once` under a retry loop.
+- **Exception path**: pop the flight, deliver the error to waiters, don't cache — later calls retry.
+- **Obsolete-version guard**: after compute, re-check the node's generation under the lock; if it changed (node or any transitive dependency invalidated while in flight), discard the value, signal waiters to retry via a `retry` flag, and recompute. Generation propagation guarantees dependency changes surface on the dependent.
+- **`_assert_acyclic`**: proper per-call DFS tracking the live path, producing the complete stable cycle path (e.g. `("a","c","b","a")`).
+- Engine lock is only held for short bookkeeping — never during user compute or waits — so independent branches/graphs stay concurrent. No new deps, no sleeps as synchronization.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed.
+- A temporary `focused_checks.py` (obsolete-discard via `_before_publish`, concurrent shared-node single-computation, exception retry, independent-branch concurrency) run 50× → all passed; file removed afterward.

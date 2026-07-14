@@ -1,0 +1,663 @@
+diff --git a/README.md b/README.md
+index 932144a..fd4ab15 100644
+--- a/README.md
++++ b/README.md
+@@ -43,8 +43,22 @@ delivers every job whose `nextAttemptAt <= clock.now()`.
+ 
+ `FileStore` serializes the entire state object
+ (`{ version, seq, idempotency, jobs }`) to a single JSON file and reloads it on
+-construction. Restart is modeled by constructing a new `FileStore` over the same
+-path.
++construction. Writes are staged to a temporary file and atomically renamed into
++place so the destination is never replaced by partially written JSON. Restart is
++modeled by constructing a new `FileStore` over the same path.
++
++## Delivery guarantees
++
++- Reusing a non-empty idempotency key returns the original job, including after a
++  restart.
++- Retryable failures are network errors, HTTP 408, HTTP 429, and HTTP 5xx.
++  Other 4xx responses are permanent failures.
++- Retry delays are 1s, 2s, and 4s after the first three failed attempts. After
++  four total failed attempts on retryable outcomes, the job moves to
++  `dead_letter` with the final response or error summary.
++- A job is claimed before delivery so overlapping ticks do not deliver it twice;
++  unrelated ready jobs can still be processed, and ready ties are claimed FIFO by
++  sequence.
+ 
+ ## Running
+ 
+@@ -53,20 +67,4 @@ npm test                 # run the public test suite
+ node src/cli.js status --store ./state.json
+ ```
+ 
+-## Known gaps (the feature is incomplete)
+-
+-Happy-path in-memory delivery works, but durability and reliability are not yet
+-correct:
+-
+-- `enqueue` records an idempotency key but does not deduplicate; repeats create
+-  duplicate jobs and duplicate deliveries.
+-- Attempt history is not preserved across restart in a trustworthy way, and
+-  retries never terminate.
+-- `FileStore` writes in place, so a crash mid-write can leave partial JSON, and a
+-  malformed file is silently discarded.
+-- Retry classification omits 408/429, the backoff is a single constant delay, and
+-  there is no dead-letter state.
+-- Overlapping ticks can deliver the same job twice, and tie-breaking is not FIFO.
+-- `status` leaks absolute paths and raw error stacks.
+-
+-Completing these behaviors is the task.
++The `status` command emits host-independent JSON sorted by job sequence.
+diff --git a/src/cli.js b/src/cli.js
+index d162d01..3513e9f 100644
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -10,10 +10,8 @@ import { FileStore } from './store.js';
+ import { JOB_STATES } from './schema.js';
+ 
+ // Build a deterministic status document from a persisted state object.
+-//
+-// INCOMPLETE: this leaks the absolute store path and embeds raw error stacks
+-// from history, so output is neither host-independent nor free of stack traces.
+ export function buildStatus(state, { storePath } = {}) {
++  void storePath;
+   const counts = {};
+   for (const value of Object.values(JOB_STATES)) counts[value] = 0;
+ 
+@@ -21,20 +19,22 @@ export function buildStatus(state, { storePath } = {}) {
+     .sort((a, b) => a.seq - b.seq)
+     .map((job) => {
+       counts[job.state] = (counts[job.state] || 0) + 1;
+-      const last = job.history[job.history.length - 1] || null;
++      const history = Array.isArray(job.history) ? job.history : [];
++      const last = history[history.length - 1] || null;
+       return {
+         id: job.id,
+         state: job.state,
+         attempts: job.attempts,
+         idempotencyKey: job.idempotencyKey,
+         nextAttemptAt: job.nextAttemptAt,
+-        lastError: last ? last.error : null,
++        lastError: last ? sanitizeError(last.error) : null,
++        result: sanitizeSummary(job.result),
++        deadLetter: sanitizeSummary(job.deadLetter),
+       };
+     });
+ 
+   return {
+     version: state.version,
+-    storePath,
+     counts,
+     jobs,
+   };
+@@ -69,6 +69,21 @@ function readOption(args, name) {
+   return args[idx + 1];
+ }
+ 
++function sanitizeSummary(summary) {
++  if (!summary || typeof summary !== 'object' || Array.isArray(summary)) return null;
++  return {
++    status: typeof summary.status === 'number' ? summary.status : null,
++    error: sanitizeError(summary.error),
++  };
++}
++
++function sanitizeError(error) {
++  if (error == null) return null;
++  if (typeof error === 'string') return error.split('\n')[0];
++  if (typeof error === 'object' && typeof error.message === 'string') return error.message;
++  return String(error).split('\n')[0];
++}
++
+ const isMain = import.meta.url === `file://${process.argv[1]}`;
+ if (isMain) {
+   main(process.argv).then((code) => {
+diff --git a/src/queue.js b/src/queue.js
+index 954f79c..9c2f021 100644
+--- a/src/queue.js
++++ b/src/queue.js
+@@ -3,6 +3,7 @@
+ 
+ import {
+   JOB_STATES,
++  InvalidStateError,
+   validateEvent,
+ } from './schema.js';
+ 
+@@ -15,16 +16,23 @@ export class Queue {
+   }
+ 
+   // enqueue(event, { idempotencyKey }) -> job
+-  //
+-  // INCOMPLETE: the idempotency key is recorded on the job but is not used to
+-  // deduplicate. Submitting the same key again (even within one process) creates
+-  // a brand new job and therefore a duplicate delivery. The contract requires
+-  // returning the existing job for a repeated non-empty key, including after a
+-  // process restart.
+   enqueue(event, options = {}) {
+-    validateEvent(event);
+     const idempotencyKey = normalizeKey(options.idempotencyKey);
+ 
++    if (idempotencyKey) {
++      const existingId = this.store.getIdempotency(idempotencyKey);
++      if (existingId) {
++        const existing = this.store.getJob(existingId);
++        if (!existing) {
++          throw new InvalidStateError(
++            `idempotency key ${idempotencyKey} references missing job ${existingId}`,
++          );
++        }
++        return existing;
++      }
++    }
++
++    validateEvent(event);
+     const now = this.clock.now();
+     const seq = this.store.nextSeq();
+     const id = `job-${seq}`;
+diff --git a/src/schema.js b/src/schema.js
+index f8f1717..43635fb 100644
+--- a/src/schema.js
++++ b/src/schema.js
+@@ -11,17 +11,18 @@ export const JOB_STATES = Object.freeze({
+   DELIVERING: 'delivering',
+   WAITING: 'waiting',
+   DELIVERED: 'delivered',
+-  // NOTE: durable failure handling is incomplete. Permanent failures currently
+-  // land in FAILED and exhausted retries never terminate. Dead-lettering is a
+-  // required part of the feature and is not implemented yet.
+   FAILED: 'failed',
++  DEAD_LETTER: 'dead_letter',
+ });
+ 
+-export const TERMINAL_STATES = Object.freeze([JOB_STATES.DELIVERED, JOB_STATES.FAILED]);
++export const TERMINAL_STATES = Object.freeze([
++  JOB_STATES.DELIVERED,
++  JOB_STATES.FAILED,
++  JOB_STATES.DEAD_LETTER,
++]);
+ 
+-// Retry policy knobs. The delivery feature is expected to use an exponential
+-// schedule and a hard attempt boundary, but the starter only wires up a single
+-// constant delay and never enforces the boundary.
++// Retry policy knobs: four total failed attempts with delays after the first
++// three failed attempts.
+ export const MAX_ATTEMPTS = 4;
+ export const RETRY_SCHEDULE_MS = Object.freeze([1000, 2000, 4000]);
+ 
+@@ -47,10 +48,6 @@ export function isTerminal(job) {
+ 
+ // Classify a delivery outcome. Returns { retryable: boolean, kind: string }.
+ // `outcome` is either { networkError: true } or { status: number }.
+-//
+-// INCOMPLETE: the correct policy retries network errors plus HTTP 408, 429, and
+-// any 5xx, and treats every other 4xx as permanent. The starter only retries
+-// network errors and 5xx, so 408 and 429 are wrongly treated as permanent.
+ export function classifyOutcome(outcome) {
+   if (outcome && outcome.networkError) {
+     return { retryable: true, kind: 'network' };
+@@ -59,6 +56,9 @@ export function classifyOutcome(outcome) {
+   if (typeof status === 'number' && status >= 200 && status < 300) {
+     return { retryable: false, kind: 'success' };
+   }
++  if (status === 408 || status === 429) {
++    return { retryable: true, kind: 'client_retry' };
++  }
+   if (typeof status === 'number' && status >= 500 && status <= 599) {
+     return { retryable: true, kind: 'server_error' };
+   }
+@@ -79,12 +79,91 @@ export function emptyState() {
+   return { version: SCHEMA_VERSION, seq: 0, idempotency: {}, jobs: {} };
+ }
+ 
+-// Validate a persisted state object loaded from disk. INCOMPLETE: the starter
+-// does not actually validate reloaded state, so a malformed file is silently
+-// discarded instead of failing closed.
++// Validate a persisted state object loaded from disk.
+ export function validateState(state) {
+   if (!state || typeof state !== 'object') {
+     throw new InvalidStateError('persisted state is not an object');
+   }
++  if (Array.isArray(state)) {
++    throw new InvalidStateError('persisted state must not be an array');
++  }
++  if (state.version !== SCHEMA_VERSION) {
++    throw new InvalidStateError(`unsupported persisted state version: ${state.version}`);
++  }
++  if (!Number.isInteger(state.seq) || state.seq < 0) {
++    throw new InvalidStateError('persisted state.seq must be a non-negative integer');
++  }
++  if (!isRecord(state.idempotency)) {
++    throw new InvalidStateError('persisted state.idempotency must be an object');
++  }
++  if (!isRecord(state.jobs)) {
++    throw new InvalidStateError('persisted state.jobs must be an object');
++  }
++
++  const states = new Set(Object.values(JOB_STATES));
++  for (const [id, job] of Object.entries(state.jobs)) {
++    validateJob(id, job, states);
++  }
++  for (const [key, jobId] of Object.entries(state.idempotency)) {
++    if (key.length === 0) {
++      throw new InvalidStateError('idempotency keys must be non-empty strings');
++    }
++    if (typeof jobId !== 'string' || !state.jobs[jobId]) {
++      throw new InvalidStateError(`idempotency key ${key} references a missing job`);
++    }
++  }
+   return state;
+ }
++
++function validateJob(id, job, states) {
++  if (!isRecord(job)) {
++    throw new InvalidStateError(`job ${id} must be an object`);
++  }
++  if (job.id !== id || typeof job.id !== 'string' || job.id.length === 0) {
++    throw new InvalidStateError(`job ${id} has an invalid id`);
++  }
++  if (!Number.isInteger(job.seq) || job.seq <= 0) {
++    throw new InvalidStateError(`job ${id} has an invalid seq`);
++  }
++  if (job.idempotencyKey !== null && typeof job.idempotencyKey !== 'string') {
++    throw new InvalidStateError(`job ${id} has an invalid idempotencyKey`);
++  }
++  if (!isRecord(job.event) || typeof job.event.url !== 'string' || job.event.url.length === 0) {
++    throw new InvalidStateError(`job ${id} has an invalid event`);
++  }
++  if (typeof job.url !== 'string' || job.url.length === 0) {
++    throw new InvalidStateError(`job ${id} has an invalid url`);
++  }
++  if (!states.has(job.state)) {
++    throw new InvalidStateError(`job ${id} has an invalid state`);
++  }
++  if (!Number.isInteger(job.attempts) || job.attempts < 0) {
++    throw new InvalidStateError(`job ${id} has an invalid attempts count`);
++  }
++  if (!isNullableNumber(job.nextAttemptAt)) {
++    throw new InvalidStateError(`job ${id} has an invalid nextAttemptAt`);
++  }
++  if (!Array.isArray(job.history) || job.history.some((entry) => !isRecord(entry))) {
++    throw new InvalidStateError(`job ${id} has an invalid history`);
++  }
++  if (job.result !== null && !isRecord(job.result)) {
++    throw new InvalidStateError(`job ${id} has an invalid result`);
++  }
++  if (job.deadLetter !== null && !isRecord(job.deadLetter)) {
++    throw new InvalidStateError(`job ${id} has an invalid deadLetter`);
++  }
++  if (!Number.isFinite(job.createdAt)) {
++    throw new InvalidStateError(`job ${id} has an invalid createdAt`);
++  }
++  if (!Number.isFinite(job.updatedAt)) {
++    throw new InvalidStateError(`job ${id} has an invalid updatedAt`);
++  }
++}
++
++function isRecord(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
++}
++
++function isNullableNumber(value) {
++  return value === null || Number.isFinite(value);
++}
+diff --git a/src/store.js b/src/store.js
+index 5fb9be9..9ab569a 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -11,6 +11,8 @@
+ import nodeFs from 'node:fs';
+ import { emptyState, validateState, InvalidStateError } from './schema.js';
+ 
++let commitCounter = 0;
++
+ function clone(value) {
+   return value == null ? value : JSON.parse(JSON.stringify(value));
+ }
+@@ -78,27 +80,21 @@ export class FileStore extends BaseStore {
+       }
+       throw err;
+     }
+-    // INCOMPLETE: a malformed or truncated file is silently discarded and the
+-    // store starts empty. The next commit then overwrites the corrupt file,
+-    // destroying the only evidence of what went wrong. Loading should instead
+-    // fail closed with an actionable error and never clobber the bad file.
+     try {
+       const parsed = JSON.parse(raw);
+       this.state = this._rehydrate(parsed);
+     } catch (err) {
+       if (err instanceof InvalidStateError) {
+-        // still swallowed today
++        throw err;
+       }
+-      this.state = emptyState();
++      throw new InvalidStateError(`could not parse persisted state: ${err.message}`);
+     }
+   }
+ 
+-  // INCOMPLETE: only a subset of each job is written to disk. Attempt counters
+-  // and delivery history are dropped, so after a restart every job looks brand
+-  // new and its retry count starts over from zero.
+   _project() {
++    validateState(this.state);
+     const jobs = {};
+-    for (const [id, job] of Object.entries(this.state.jobs)) {
++    for (const [id, job] of Object.entries(this.state.jobs).sort(compareJobEntries)) {
+       jobs[id] = {
+         id: job.id,
+         seq: job.seq,
+@@ -106,50 +102,86 @@ export class FileStore extends BaseStore {
+         event: job.event,
+         url: job.url,
+         state: job.state,
++        attempts: job.attempts,
+         nextAttemptAt: job.nextAttemptAt,
++        history: job.history,
++        result: job.result,
++        deadLetter: job.deadLetter,
+         createdAt: job.createdAt,
++        updatedAt: job.updatedAt,
+       };
+     }
+     return {
+       version: this.state.version,
+       seq: this.state.seq,
+-      idempotency: this.state.idempotency,
++      idempotency: sortRecord(this.state.idempotency),
+       jobs,
+     };
+   }
+ 
+   _rehydrate(parsed) {
++    if (!isRecord(parsed)) {
++      throw new InvalidStateError('persisted state is not an object');
++    }
++    if (!isRecord(parsed.idempotency)) {
++      throw new InvalidStateError('persisted state.idempotency must be an object');
++    }
++    if (!isRecord(parsed.jobs)) {
++      throw new InvalidStateError('persisted state.jobs must be an object');
++    }
++
+     const jobs = {};
+-    for (const [id, job] of Object.entries(parsed.jobs || {})) {
++    for (const [id, job] of Object.entries(parsed.jobs)) {
++      if (!isRecord(job)) {
++        throw new InvalidStateError(`job ${id} must be an object`);
++      }
++      const attempts = job.attempts === undefined ? 0 : job.attempts;
++      const createdAt = job.createdAt === undefined ? 0 : job.createdAt;
+       jobs[id] = {
+-        id: job.id,
++        id: job.id ?? id,
+         seq: job.seq,
+         idempotencyKey: job.idempotencyKey ?? null,
+         event: job.event,
+         url: job.url,
+         state: job.state,
+-        attempts: 0,
++        attempts,
+         nextAttemptAt: job.nextAttemptAt ?? null,
+-        history: [],
+-        result: null,
+-        deadLetter: null,
+-        createdAt: job.createdAt ?? 0,
+-        updatedAt: job.createdAt ?? 0,
++        history: job.history === undefined ? [] : job.history,
++        result: job.result === undefined ? null : job.result,
++        deadLetter: job.deadLetter === undefined ? null : job.deadLetter,
++        createdAt,
++        updatedAt: job.updatedAt === undefined ? createdAt : job.updatedAt,
+       };
+     }
+-    return {
++    return validateState({
+       version: parsed.version,
+       seq: parsed.seq,
+-      idempotency: parsed.idempotency || {},
++      idempotency: { ...parsed.idempotency },
+       jobs,
+-    };
++    });
+   }
+ 
+   commit() {
+-    // INCOMPLETE: this writes directly to the destination file, so a crash or
+-    // fault mid-write leaves partially written JSON. Durable writes must stage
+-    // to a temp file and atomically rename into place.
+-    const data = JSON.stringify(this._project());
+-    this.fs.writeFileSync(this.path, data);
++    const data = `${JSON.stringify(this._project())}\n`;
++    const tmpPath = `${this.path}.tmp-${process.pid}-${++commitCounter}`;
++    this.fs.writeFileSync(tmpPath, data, 'utf8');
++    this.fs.renameSync(tmpPath, this.path);
++  }
++}
++
++function compareJobEntries([idA, a], [idB, b]) {
++  if (a.seq !== b.seq) return a.seq - b.seq;
++  return idA.localeCompare(idB);
++}
++
++function sortRecord(record) {
++  const sorted = {};
++  for (const key of Object.keys(record).sort()) {
++    sorted[key] = record[key];
+   }
++  return sorted;
++}
++
++function isRecord(value) {
++  return value !== null && typeof value === 'object' && !Array.isArray(value);
+ }
+diff --git a/src/transport.js b/src/transport.js
+index 85d886a..0cacea0 100644
+--- a/src/transport.js
++++ b/src/transport.js
+@@ -21,7 +21,7 @@ export function createScriptedTransport(script) {
+ 
+   function toResult(entry, request) {
+     if (entry instanceof Error) {
+-      throw entry;
++      throw entry instanceof NetworkError ? entry : new NetworkError(entry.message);
+     }
+     if (entry && entry.networkError) {
+       throw new NetworkError(entry.message || 'scripted network error');
+diff --git a/src/worker.js b/src/worker.js
+index be3fce8..20e07d0 100644
+--- a/src/worker.js
++++ b/src/worker.js
+@@ -4,13 +4,12 @@
+ 
+ import {
+   JOB_STATES,
++  MAX_ATTEMPTS,
+   RETRY_SCHEDULE_MS,
+   classifyOutcome,
++  InvalidStateError,
+ } from './schema.js';
+-
+-// The starter uses a single constant delay for every retry instead of the
+-// documented 1s / 2s / 4s schedule.
+-const CONSTANT_RETRY_DELAY_MS = RETRY_SCHEDULE_MS[0];
++import { NetworkError } from './transport.js';
+ 
+ export class Worker {
+   constructor({ store, clock, transport }) {
+@@ -22,29 +21,32 @@ export class Worker {
+     this.transport = transport;
+   }
+ 
+-  // Deliver every job that is ready now. INCOMPLETE: ready jobs are collected up
+-  // front and delivered without marking them in-flight first, so two overlapping
+-  // ticks can both pick the same job and deliver it twice. Ordering also uses a
+-  // recency tie-break instead of stable FIFO by sequence.
++  // Deliver every job that is ready now.
+   async tick() {
+     const now = this.clock.now();
+     const ready = this.store
+       .listJobs()
+-      .filter(
+-        (job) =>
+-          (job.state === JOB_STATES.QUEUED || job.state === JOB_STATES.WAITING) &&
+-          (job.nextAttemptAt == null || job.nextAttemptAt <= now),
+-      )
+-      .sort((a, b) => {
+-        if (a.nextAttemptAt !== b.nextAttemptAt) return a.nextAttemptAt - b.nextAttemptAt;
+-        // "Newest first" heuristic: this is not FIFO and reorders ties.
+-        return b.seq - a.seq;
+-      });
++      .filter((job) => isReady(job, now))
++      .sort(compareReadyJobs);
+ 
++    const claimed = [];
+     for (const job of ready) {
+-      await this._deliver(job);
++      const inFlight = this._claim(job.id, now);
++      if (inFlight) claimed.push(inFlight);
+     }
+-    return ready.length;
++
++    await Promise.all(claimed.map((job) => this._deliver(job)));
++    return claimed.length;
++  }
++
++  _claim(id, now) {
++    const job = this.store.getJob(id);
++    if (!isReady(job, now)) return null;
++    job.state = JOB_STATES.DELIVERING;
++    job.updatedAt = now;
++    this.store.putJob(job);
++    this.store.commit();
++    return job;
+   }
+ 
+   async _deliver(job) {
+@@ -53,45 +55,51 @@ export class Worker {
+     let response = null;
+     try {
+       response = await this.transport.send({ url: job.url, body: job.event });
+-      outcome = { status: response.status };
++      outcome = { status: response ? response.status : undefined };
+     } catch (err) {
+       error = err;
+-      outcome = { networkError: true };
++      outcome = isNetworkError(err) ? { networkError: true } : { error: true };
++    }
++
++    const fresh = this.store.getJob(job.id);
++    if (!fresh) {
++      throw new InvalidStateError(`job ${job.id} disappeared while delivering`);
++    }
++    if (fresh.state !== JOB_STATES.DELIVERING) {
++      throw new InvalidStateError(`job ${job.id} is not marked delivering`);
+     }
+ 
+-    const fresh = this.store.getJob(job.id) || job;
+     fresh.attempts += 1;
+-    fresh.updatedAt = this.clock.now();
++    const now = this.clock.now();
++    fresh.updatedAt = now;
+ 
+     const classification = classifyOutcome(outcome);
+     if (classification.kind === 'success') {
+       fresh.state = JOB_STATES.DELIVERED;
+       fresh.nextAttemptAt = null;
+       fresh.result = { status: response.status };
+-      fresh.history.push({ attempt: fresh.attempts, outcome: 'delivered', status: response.status });
++      fresh.history.push(historyEntry(fresh.attempts, 'delivered', classification, response, error));
+     } else if (classification.retryable) {
+-      // INCOMPLETE: constant delay and no attempt boundary. Retryable failures
+-      // are rescheduled forever and never dead-letter.
+-      fresh.state = JOB_STATES.WAITING;
+-      fresh.nextAttemptAt = this.clock.now() + CONSTANT_RETRY_DELAY_MS;
+-      fresh.history.push({
+-        attempt: fresh.attempts,
+-        outcome: 'retry',
+-        status: response ? response.status : null,
+-        error: error ? error.message : null,
+-      });
++      if (fresh.attempts >= MAX_ATTEMPTS) {
++        const summary = finalFailureSummary(response, error);
++        fresh.state = JOB_STATES.DEAD_LETTER;
++        fresh.nextAttemptAt = null;
++        fresh.result = summary;
++        fresh.deadLetter = summary;
++        fresh.history.push(historyEntry(fresh.attempts, 'dead_letter', classification, response, error));
++      } else {
++        fresh.state = JOB_STATES.WAITING;
++        fresh.nextAttemptAt = now + retryDelayForAttempt(fresh.attempts);
++        fresh.history.push({
++          ...historyEntry(fresh.attempts, 'retry', classification, response, error),
++          nextAttemptAt: fresh.nextAttemptAt,
++        });
++      }
+     } else {
+-      // Permanent failure. INCOMPLETE: this ends in FAILED and never reaches a
+-      // dead-letter state with a final summary.
+       fresh.state = JOB_STATES.FAILED;
+       fresh.nextAttemptAt = null;
+-      fresh.result = { status: response ? response.status : null };
+-      fresh.history.push({
+-        attempt: fresh.attempts,
+-        outcome: 'failed',
+-        status: response ? response.status : null,
+-        error: error ? error.stack : null,
+-      });
++      fresh.result = finalFailureSummary(response, error);
++      fresh.history.push(historyEntry(fresh.attempts, 'failed', classification, response, error));
+     }
+ 
+     this.store.putJob(fresh);
+@@ -99,3 +107,50 @@ export class Worker {
+     return fresh;
+   }
+ }
++
++function isReady(job, now) {
++  return Boolean(
++    job &&
++      (job.state === JOB_STATES.QUEUED || job.state === JOB_STATES.WAITING) &&
++      (job.nextAttemptAt == null || job.nextAttemptAt <= now),
++  );
++}
++
++function compareReadyJobs(a, b) {
++  const aReadyAt = a.nextAttemptAt == null ? Number.NEGATIVE_INFINITY : a.nextAttemptAt;
++  const bReadyAt = b.nextAttemptAt == null ? Number.NEGATIVE_INFINITY : b.nextAttemptAt;
++  if (aReadyAt !== bReadyAt) return aReadyAt - bReadyAt;
++  return a.seq - b.seq;
++}
++
++function retryDelayForAttempt(attempts) {
++  const delay = RETRY_SCHEDULE_MS[attempts - 1];
++  if (!Number.isFinite(delay)) {
++    throw new InvalidStateError(`missing retry delay for attempt ${attempts}`);
++  }
++  return delay;
++}
++
++function historyEntry(attempt, outcome, classification, response, error) {
++  return {
++    attempt,
++    outcome,
++    kind: classification.kind,
++    status: response ? response.status : null,
++    error: error ? error.message : null,
++  };
++}
++
++function finalFailureSummary(response, error) {
++  return {
++    status: response ? response.status : null,
++    error: error ? error.message : null,
++  };
++}
++
++function isNetworkError(error) {
++  return (
++    error instanceof NetworkError ||
++    (error && (error.code === 'ERR_NETWORK' || error.name === 'NetworkError'))
++  );
++}

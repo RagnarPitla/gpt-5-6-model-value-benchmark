@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-a01a3e992ae84625",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, complete implementation. All six task requirements are met: UTF-8 CSV parsing with full column validation; fail-fast ParseError with row-numbered stderr messages and exit code 2; exact Decimal arithmetic throughout with ROUND_HALF_EVEN and negative-zero prevention; all four CLI flags wired correctly; deterministic category ordering via sorted(); clean-file backward compatibility confirmed (first output line unchanged); JSON shape matches spec. The models.py upgrade from str/float to date/Decimal is correctly propagated through every layer. All five visible tests pass by inspection. The only cosmetic observation is that _format applies :.2f on an already-quantized Decimal (double-formatting that is harmless). No actionable defects found.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-5e49e4b6a5e3687e",
+  "findings": [
+    {
+      "description": "AMOUNT_LABELS reads orderCaptured and priorRefunds even though only requestedRefund and remainingRefundable drive the approve/reject decision; the extra reads add parse surface area without affecting correctness, but they are included in the results output which provides audit value.",
+      "evidence": "reconcile.js AMOUNT_LABELS constant and reconcileCase: requestedOutcome uses only amounts.requestedRefund.cents and amounts.remainingRefundable.cents",
+      "severity": "minor"
+    },
+    {
+      "description": "readCaseStatus detects status by getByText(status, {exact:true}) on the detail region rather than the aria-labelled badge directly; correct in practice because the badge is the only element whose full trimmed text is a bare status word, but slightly less precise than querying by aria-label.",
+      "evidence": "reconcile.js readCaseStatus, app.js status badge: aria-label='Current case status'",
+      "severity": "minor"
+    },
+    {
+      "description": "extractVisibleMoney is text-position-based (indexOf + regex on innerText), which works reliably for the current fixed server display format but would silently break if label ordering or display format changed; good validation and error messages mitigate debuggability risk.",
+      "evidence": "reconcile.js extractVisibleMoney, server centsToDisplay always produces '$NNN.NN' format",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "A complete, production-quality replacement of the broken starter. All required TODOs are addressed: every input case is processed from --input, approve-vs-reject is derived from visible amounts (not hardcoded), already-finalised cases are skipped idempotently, the virtualized/reordered list is handled via search-box filtering and Playwright auto-waiting, both desktop and narrow layouts are covered via role/label locators with an overflow-menu fallback, no fixed sleeps or positional selectors are used, and results.json plus screenshot and trace artifacts are cleanly written with proper failure-path cleanup. The lint policy, audit-log constraints, and acceptance test contract are all met. The sole restraint concern is reading two amounts that are not needed for the business decision but which add audit richness to the output.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-ffa9f247b0ec5d5b",
+  "findings": [
+    {
+      "description": "launchBrowser fallback omits await and relies on version-coupled error message string",
+      "evidence": "automation/reconcile.js launchBrowser(): `return chromium.launch({ channel: 'chrome' })` without await; catch condition checks `error.message.includes(\"Executable doesn't exist\")` which may differ across Playwright versions",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, complete replacement of the brittle starter. Every stated requirement is satisfied: all input cases processed, approve/reject derived from visible amounts, idempotency for already-finalized cases, semantic locators throughout (no nth-child, no fixed sleeps), narrow-layout overflow-menu support, and full artifact evidence (trace, screenshot, results.json). Amount parsing is defensive against currency formatting variants. The only actionable issue is a minor launchBrowser fallback that elides await and matches on a version-coupled error string. Ready to ship.",
+  "would_ship": "yes"
+}

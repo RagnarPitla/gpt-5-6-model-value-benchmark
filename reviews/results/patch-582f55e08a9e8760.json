@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-582f55e08a9e8760",
+  "findings": [
+    {
+      "description": "String literals 'cached'/'owner'/'waiter' used as discriminated union tags with no static type enforcement. A NamedTuple or Literal type alias would make invalid state transitions detectable by the type checker.",
+      "evidence": "engine.py lines 70, 77, 79 \u2014 state, payload, generation = acquired unpacked without type narrowing",
+      "severity": "minor"
+    },
+    {
+      "description": "The lock ordering invariant (graph._lock always acquired before engine._lock) is enforced only by convention. It is correct throughout the patch but is nowhere documented; a future contributor could easily violate it.",
+      "evidence": "_with_current_revision holds graph._lock and then all three closures (acquire, deliver_error, publish) take engine._lock; no comment explains the ordering requirement",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify_unlocked is now called inside graph._lock, so every register/replace/remove holds the graph lock until all engine invalidations complete. Correct and race-free, but couples graph-mutation latency to engine work under high mutation load.",
+      "evidence": "graph.py lines 44, 66, 77 \u2014 _notify_unlocked called inside 'with self._lock' blocks",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "The patch correctly addresses all six documented bugs: transitive invalidation now walks reverse dependents in deterministic BFS registration order; the flight key is (name, generation) so concurrent threads share a single computation; failed flights are marked stale rather than left as poison pills; publish and error delivery both verify the node revision/generation before committing; cycle detection uses a proper DFS with an explicit stack; and _notify_unlocked is called inside the mutation lock, closing the race window between graph change and engine invalidation. Lock ordering (graph._lock \u2192 engine._lock) is consistent throughout, eliminating deadlock risk. Cycle path for the diamond test traces correctly to ('a','c','b','a'). The only friction is type-safety theatre around the string-state discriminated union and an undocumented but critical lock-ordering convention.",
+  "would_ship": "minor_edits"
+}

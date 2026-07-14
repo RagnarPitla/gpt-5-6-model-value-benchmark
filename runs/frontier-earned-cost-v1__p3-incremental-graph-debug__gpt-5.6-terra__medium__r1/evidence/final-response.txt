@@ -1,0 +1,7 @@
+**Repaired the engine.** Root causes were reverse-edge traversal using dependencies, per-thread rather than per-version flights, failed-flight retention, unordered cycle tracking, and unguarded stale-result publication.
+
+Changes add deterministic reverse BFS invalidation, shared versioned flights with retry-safe cleanup, stable cycle detection, and atomic graph-mutation/version publication validation. User computations and flight waits remain outside engine locks.
+
+Ran:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Focused deterministic mutation-in-flight and concurrent-cycle checks

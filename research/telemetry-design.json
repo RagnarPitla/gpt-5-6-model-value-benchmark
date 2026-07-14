@@ -1,0 +1,118 @@
+{
+  "schema_version": "1.0.0",
+  "runner": {
+    "binary": "copilot (resolved from the local GitHub Copilot CLI installation)",
+    "mode": "Non-interactive prompt execution",
+    "core_flags": [
+      "-C <fresh-workspace>",
+      "--prompt <frozen-prompt>",
+      "--model <model-id>",
+      "--effort <level>",
+      "--context default",
+      "--available-tools view,grep,glob,edit,create,benchmark-shell-run",
+      "--allow-all-tools",
+      "--no-ask-user",
+      "--no-custom-instructions",
+      "--disable-builtin-mcps",
+      "--no-remote-export",
+      "--output-format json",
+      "--stream off",
+      "--session-id <uuid>",
+      "--name <run-id>",
+      "--log-dir <evidence/logs>"
+    ],
+    "coding_tools": [
+      "view",
+      "grep",
+      "glob",
+      "edit",
+      "create",
+      "benchmark-shell-run (local MCP)"
+    ],
+    "browser_additions": [
+      "computer-use-list_apps",
+      "computer-use-click",
+      "computer-use-drag",
+      "computer-use-drag_at",
+      "computer-use-get_window_state",
+      "computer-use-patch_text",
+      "computer-use-perform_secondary_action",
+      "computer-use-press_key",
+      "computer-use-scroll",
+      "computer-use-set_value",
+      "computer-use-type_text"
+    ],
+    "isolation": [
+      "A new COPILOT_HOME directory for every run",
+      "A fresh copy of the frozen starter for every run",
+      "No memory, custom instructions, plugins, skills, or built-in MCP servers",
+      "macOS sandbox-exec denies private evaluators, benchmark source, prior runs, and writes outside the attempt directory",
+      "The shell is a local MCP that sanitizes child environments and runs only inside the workspace",
+      "Only the browser project enables computer-use; app/process-start tools stay disabled, while read-only app discovery identifies the pre-launched browser",
+      "Private tests and reference solutions live outside the model-visible workspace"
+    ]
+  },
+  "environment": {
+    "otel_file_variable": "COPILOT_OTEL_FILE_EXPORTER_PATH",
+    "capture_message_content": true,
+    "remote_export": false,
+    "session_id": "A random UUID v4 per attempt",
+    "timezone": "UTC for evaluator commands where practical",
+    "network": "No task requires external network. Browser work uses loopback only."
+  },
+  "evidence_layout": [
+    "run.json",
+    "prompt.txt",
+    "starter.sha256",
+    "workspace/",
+    "transcript.jsonl",
+    "otel.jsonl",
+    "logs/",
+    "final-response.txt",
+    "final.diff",
+    "source.tar.gz",
+    "public-test.json",
+    "evaluation.json",
+    "policy-audit.json",
+    "failure.json"
+  ],
+  "telemetry_extraction": {
+    "tokens": "Deduplicate chat spans by traceId/spanId, then sum input, output, cache-read input, and cache-creation input token classes.",
+    "effort": "Read gen_ai.request.reasoning.level from each chat span and compare it with requested effort.",
+    "model": "Read gen_ai.request.model and gen_ai.response.model.",
+    "model_api_duration_ms": "Sum github.copilot.server_duration across chat spans.",
+    "wall_duration_ms": "Measure monotonic subprocess wall time; retain the CLI result event sessionDurationMs as a secondary value.",
+    "time_to_first_chunk_seconds": "Use gen_ai.response.time_to_first_chunk from the first chronological chat span when emitted.",
+    "copilot_cost_signal": "Retain github.copilot.cost as a Copilot billing signal. Estimate article dollars per chat span from observed regular input, cache-read input, cache-creation input, and output classes using the frozen GitHub pricing table and that span's context threshold. Omit the estimate if the observed response model differs from the requested model.",
+    "tool_calls": "Count tool.execution_start events in transcript.jsonl and retain name, arguments, completion status, and duration when available.",
+    "final_response": "Use the final non-empty assistant.message content with phase final_answer.",
+    "code_changes": "Capture a deterministic diff against the initialized baseline plus a compressed final source snapshot."
+  },
+  "timeout_and_failure_policy": {
+    "process_control": "Launch Copilot in a new process group. On timeout, terminate the group, wait briefly, then force-kill only that process group if required.",
+    "preservation": "Never overwrite or delete a timed-out, failed, refused, or malformed attempt.",
+    "classification": [
+      "completed",
+      "timeout",
+      "model_error",
+      "cli_error",
+      "setup_error",
+      "harness_error",
+      "evaluator_error",
+      "policy_violation"
+    ],
+    "reruns": "Infrastructure reruns receive a unique retry suffix, a new UUID, analysis_included=false by default, and retain the original artifact."
+  },
+  "concurrency": {
+    "coding_projects": "Run up to four isolated attempts concurrently, subject to observed API throttling and host load.",
+    "browser_project": "Run one at a time because all attempts share the visible macOS desktop and computer-use MCP.",
+    "rate_limit_response": "Back off and record rate-limit incidents. Do not silently replace failed attempts.",
+    "cross_contamination": "Do not place completed run outputs inside another run workspace or include earlier outputs in later prompts."
+  },
+  "known_findings_from_recovery": [
+    "JSON output includes complete assistant and tool events plus a final result envelope.",
+    "OTel chat spans include requested model, reasoning level, input/output tokens, server duration, and Copilot cost signal.",
+    "The clean Luna probe reported 12,915 input tokens and 9 output tokens for a one-line response, demonstrating the importance of recording system-context overhead.",
+    "The built-in computer-use MCP can be loaded from an explicit local MCP configuration and emits tool execution events into the same JSONL transcript."
+  ]
+}

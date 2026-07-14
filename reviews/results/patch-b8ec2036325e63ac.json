@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-b8ec2036325e63ac",
+  "findings": [
+    {
+      "description": "reason field is not trimmed when returned from loadRequests. The app's confirmDecision calls reasonEl.value.trim() before composing the dialog text, so if the input JSON has surrounding whitespace on a reason string, confirmation.includes(reason) will be false and the run will throw even though the action was dispatched correctly.",
+      "evidence": "automation/reconcile.js line 67: `return { caseId, reason: item.reason }` \u2014 caseId is trimmed but reason is not; should be `reason: item.reason.trim()`",
+      "severity": "minor"
+    },
+    {
+      "description": "visibleStatus uses a regex-based getByText to find the status badge instead of the stable aria-label the app already exposes ('Current case status'). Works for the current DOM but is less precise than getByLabel.",
+      "evidence": "automation/reconcile.js lines 71-73: `details.getByText(/^(?:Pending|Approved|Rejected)$/, { exact: true })` \u2014 app.js line 205 sets `aria-label='Current case status'` on the badge",
+      "severity": "minor"
+    },
+    {
+      "description": "readAmount parses the innerText() of the whole tabpanel with a label-then-value regex rather than using the stable aria-labels the app sets on each metric value element. Brittle to label copy changes or whitespace layout differences.",
+      "evidence": "automation/reconcile.js lines 43-48: regex match on raw innerText; app.js lines 226-229 assigns aria-labels like 'Remaining refundable amount' on each metric value span",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Solid, complete replacement of the brittle starter. All five TODO items are addressed: every case is processed from --input via ID-based search (virtualization-safe), amounts are read from the visible Summary panel and the correct approve/reject decision is applied, idempotency is properly guarded, both wide and narrow layouts are handled via the chooseAction fallback to the overflow menu, and artifacts (screenshot, trace, results.json) are saved with proper error-path coverage. No fixed sleeps, no nth-child, no direct API calls \u2014 the policy lint should pass cleanly. The artifacts confirm a successful run with correct decisions for all three cases. Three minor issues: reason is not trimmed before the confirmation-dialog includes check (latent bug for whitespace-padded inputs); visibleStatus could use the stable aria-label instead of a text regex; readAmount parses raw innerText instead of role/label locators. None affect the passing test run, but the reason-trim issue could cause intermittent failures with future inputs.",
+  "would_ship": "minor_edits"
+}

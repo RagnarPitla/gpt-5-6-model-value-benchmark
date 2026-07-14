@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-0ce54057110d801a",
+  "findings": [
+    {
+      "description": "_assert_acyclic is called on every evaluate() invocation, performing an O(N) lock-protected BFS snapshot even for acyclic graphs with no structural changes. This is unnecessary overhead on hot paths.",
+      "evidence": "engine.py line 42: self._assert_acyclic(name) called unconditionally before every _evaluate; the in-evaluation stack check in _evaluate would already catch runtime cycles",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify_unlocked is invoked while the graph's RLock is held, so all mutation listeners (including engine.invalidate) run under the graph lock. This serialises all graph mutations with engine invalidation, reducing concurrency for independent graphs.",
+      "evidence": "graph.py lines 43, 65, 72: _notify_unlocked called inside with self._lock blocks in register, replace, remove",
+      "severity": "minor"
+    },
+    {
+      "description": "_check_wait_cycle builds path = list(stack[:-1]) then appends current.name, which reconstructs stack exactly. The comment-less loop logic walking waiting chains is non-obvious and could silently mis-diagnose the cycle path if a thread waits on multiple nested flights.",
+      "evidence": "engine.py lines 144-159: _check_wait_cycle reconstructs path from stack and linked _waiting chain with no inline explanation",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "The patch is a solid, targeted repair of five distinct bugs: reverse-dependency traversal in invalidation, flight key collision that prevented concurrent sharing, stale-flight poisoning after errors, obsolete-result publication, and non-thread-safe process-global cycle detection. Lock ordering is consistent (graph._lock \u2192 engine._lock) throughout, eliminating deadlock risk. The retry loop with _complete's finish closure is logically correct and handles all invalidation-during-flight races. Minor concerns are the unconditional O(N) _assert_acyclic pre-flight cost and holding the graph lock through listener dispatch, both of which are safe but could be addressed for performance. Ready to ship with small follow-up optimisations.",
+  "would_ship": "minor_edits"
+}

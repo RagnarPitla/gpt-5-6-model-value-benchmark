@@ -1,0 +1,21 @@
+All 23 tests pass; only `engine.py` changed. Cleaned up—my checks live in the session dir, outside the repo.
+
+## Root-cause summary
+Five bugs in `src/incremental_graph/engine.py`:
+1. **`invalidate`** walked *dependencies* and used `set.pop()` order → wrong direction + non-deterministic.
+2. **Flight key** was `(get_ident(), name)` → concurrent callers each computed the node instead of sharing.
+3. **Failed flight** stayed in `_flights` → the cached exception poisoned all retries.
+4. **Publish had no obsolescence check** → a value computed against a version invalidated mid-flight got cached.
+5. **`_assert_acyclic`** used a process-global set → cross-thread interference and a `sorted()`-derived (wrong) cycle path.
+
+## Changes made
+- **`invalidate`**: BFS over `graph.dependents` (registration-ordered), dedup via `seen`, deterministic order; tolerant of removed nodes.
+- **Flight key** → `(generation, name)` so callers of the same version share one `_Flight`.
+- **Exceptions**: on failure, pop the flight under lock before delivering → next call retries.
+- **Obsolescence**: added a retry loop; after compute, under the lock, recheck the node's own generation and each dependency's version; if stale, discard (don't cache), signal waiters (`_Flight.retry`), and recompute. Locks are never held during `compute`/waits, so independent branches stay concurrent.
+- **`_assert_acyclic`**: per-call path tuple (correct ordered cycle path) + `done` memo set; removed the global.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → **23 passed**
+- Same suite ×5 with `PYTHONHASHSEED=random` → all OK
+- Focused deterministic checks (obsolete-value discard, 16-way contention → single computation, concurrent invalidation no-deadlock, independent branches/graphs concurrency, cycle path, hash-independent invalidation order) across `PYTHONHASHSEED=0,1,2,3,7,42,123` → **all passed**

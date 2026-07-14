@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rbuild.ai/schemas/frontier-benchmark/manifest.schema.json",
+  "title": "Frontier benchmark project manifest",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "title",
+    "category",
+    "public_test_command",
+    "private_evaluator_command",
+    "timeout_seconds",
+    "evaluator_timeout_seconds",
+    "writable_paths"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string",
+      "pattern": "^p[1-4]-"
+    },
+    "title": {
+      "type": "string",
+      "minLength": 1
+    },
+    "category": {
+      "type": "string",
+      "minLength": 1
+    },
+    "setup_command": {
+      "type": "string"
+    },
+    "public_test_command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "private_evaluator_command": {
+      "type": "string",
+      "minLength": 1
+    },
+    "timeout_seconds": {
+      "type": "integer",
+      "minimum": 60
+    },
+    "evaluator_timeout_seconds": {
+      "type": "integer",
+      "minimum": 10
+    },
+    "writable_paths": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "read_only_paths": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      }
+    },
+    "service": {
+      "type": "object"
+    },
+    "browser": {
+      "type": "object"
+    }
+  }
+}

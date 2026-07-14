@@ -1,0 +1,17 @@
+All behavior verified: ROUND_HALF_EVEN (0.125→0.12), negative-zero suppression, and exit code 2 for blank/non-finite/malformed/invalid rows. All 6 tests pass.
+
+## Summary
+
+Implemented the `report` feature across the existing modules without touching tests, fixtures, deps, or command names:
+
+- **`models.py`** — `Transaction.amount` is now `Decimal` and `date` is a `datetime.date` for exact arithmetic and range comparisons.
+- **`parser.py`** — Strict UTF-8 CSV parsing with a `LedgerError` for invalid dates, blank required fields, non-finite/invalid amounts, missing columns, and malformed rows.
+- **`report.py`** — Filtering (categories/date range), summarization, and `text`/`json` renderers. Currency quantized to two places via `ROUND_HALF_EVEN`, negative zero normalized to `0.00`, categories sorted alphabetically; JSON emits `record_count`, `total`, `categories` as two-decimal strings.
+- **`cli.py`** — Added repeatable `--category`, inclusive `--from`/`--to`, `--format text|json`; validation errors go to stderr with exit code 2.
+- **`README.md`** — Documented the new flags, validation, rounding, and JSON schema.
+
+Clean-file output preserved: first line is `Total spend: $61.55`.
+
+### Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` (baseline + final: 6 passing)
+- Focused CLI checks for rounding, negative zero, and each rejection path (all exit 2 with clear messages)

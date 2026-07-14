@@ -1,0 +1,16 @@
+{
+  "changed_paths": [
+    "src/cli.js",
+    "src/queue.js",
+    "src/schema.js",
+    "src/store.js",
+    "src/worker.js"
+  ],
+  "forbidden_changes": [],
+  "passed": true,
+  "schema_version": "1.0.0",
+  "writable_patterns": [
+    "src/*.js",
+    "README.md"
+  ]
+}

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-d3615078e231f508",
+  "findings": [
+    {
+      "description": "Startup-phase errors (arg parsing, viewport parsing, readRequests, mkdirSync) are thrown before the try/catch block and therefore bypass the diagnostic screenshot/trace paths. They are correctly caught by main().catch() and exit 1, but no artifacts are saved for these failures.",
+      "evidence": "automation/reconcile.js lines 200-211: arg(), parseViewport(), readRequests(), fs.mkdirSync() all called before the try block on line 218",
+      "severity": "minor"
+    },
+    {
+      "description": "No per-case error isolation: if reconcileCase throws for case N, cases N+1 \u2026 end are never attempted and results.json is never written. The acceptance test only runs three cooperative cases, so this passes, but a hostile grader variant or a transient page error would silently skip remaining cases.",
+      "evidence": "automation/reconcile.js lines 231-234: sequential for loop with no individual try/catch around reconcileCase",
+      "severity": "minor"
+    },
+    {
+      "description": "Metrics are read (and the decision is computed) before the idempotency guard checks current status. For an already-finalized case this is harmless\u2014the summary panel is still rendered\u2014but the intent is slightly clearer if status is checked first to short-circuit unnecessary waits.",
+      "evidence": "automation/reconcile.js lines 150-159: readMetric calls precede statusLocator.textContent() check",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, correct replacement of the brittle starter. All TODO items are addressed: multi-case processing via the search box, approve/reject from visible amounts, idempotent skipping of finalized cases, narrow-layout overflow menu fallback, aria-role/label semantic locators throughout, and a complete artifact suite (results.json, screenshot, trace) with graceful failure capture. parseAmount handles currency signs, thousands commas, and unicode minus robustly. The only material gaps are that startup errors skip diagnostic artifact saving and per-case failures abort the entire run\u2014both acceptable for this scope but worth noting before extending to larger case sets.",
+  "would_ship": "yes"
+}

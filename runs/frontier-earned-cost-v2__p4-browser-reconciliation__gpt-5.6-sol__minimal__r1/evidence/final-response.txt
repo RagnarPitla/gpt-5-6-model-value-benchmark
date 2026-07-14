@@ -1,0 +1,11 @@
+Implemented `automation/reconcile.js` with semantic locators, visible amount-based decisions, responsive overflow handling, dialog/toast waits, idempotency, deterministic JSON, screenshots, traces, and failure diagnostics. Desktop acceptance, narrow viewport, and rerun checks pass.
+
+Direct Chrome inspection was blocked because this session did not expose the required `list_apps` tool.
+
+Commands run:
+```sh
+npx playwright install chromium
+node --check automation/reconcile.js
+node --test tests/policy.lint.test.js
+npm test
+```

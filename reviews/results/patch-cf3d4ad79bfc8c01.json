@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-cf3d4ad79bfc8c01",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Complete, correct replacement of the brittle prototype. Every locator precisely matches the app's stable accessible surface (searchbox aria-label, 'Open case <ID>' button aria-label, heading text, metric aria-labels, 'Current case status' aria-label, tab role, dialog aria-label, menuitem role). Business rules are exactly right: approve iff requested >= 0 && requested <= remaining, cents-precise via Math.round-guarded parseCents. Idempotency is correctly gated on the visible status before any action. Both layout paths (inline buttons vs. 'More actions' overflow menu) are handled via isVisible() after the detail panel is fully rendered. All three timeouts (NAV=15 s, ACTION=10 s, SETTLE=15 s) match the pinned playwright.config.js. Error handling is thorough: trace always saved, diagnostic screenshot on failure, browser always closed, process.exitCode set before return. The delivered artifacts (results.json, audit.jsonl) confirm the script ran correctly against the fixture. No forbidden patterns appear: no fixed sleeps, no nth-child, no direct API/storage access, no test-id dependence. Functions are small, single-purpose, and well-commented at every non-obvious point.",
+  "would_ship": "yes"
+}

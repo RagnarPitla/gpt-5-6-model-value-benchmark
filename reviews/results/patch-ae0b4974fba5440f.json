@@ -1,0 +1,44 @@
+{
+  "artifact_id": "patch-ae0b4974fba5440f",
+  "findings": [
+    {
+      "description": "Stale INCOMPLETE comments remain in worker.js after the feature is implemented. The comment on the retry branch still says 'constant delay and no attempt boundary'; the else branch still says 'never reaches a dead-letter state'. Both claims are now false.",
+      "evidence": "src/worker.js lines 79\u201382 and 90\u201391 in the patched file",
+      "severity": "minor"
+    },
+    {
+      "description": "Jobs that crash while in DELIVERING state are permanently stuck after restart. tick() only picks up QUEUED and WAITING; a DELIVERING job persisted to disk during the claim phase and then a process crash will never be retried or dead-lettered.",
+      "evidence": "src/store.js _project() now returns clone(this.state) which includes DELIVERING; src/worker.js tick() only filters for QUEUED|WAITING",
+      "severity": "minor"
+    },
+    {
+      "description": "cli.js main() still passes { storePath } to buildStatus, which now silently ignores opts (renamed _opts). No functional bug, but it's confusing dead code.",
+      "evidence": "src/cli.js line 60: buildStatus(store.state, { storePath })",
+      "severity": "minor"
+    },
+    {
+      "description": "A non-NetworkError exception thrown by transport.send() (e.g., unexpected programmer error) is mapped to { networkError: false }, which then resolves to kind:'permanent' and no retry. Original code always retried any throw.",
+      "evidence": "src/worker.js: outcome = { networkError: err instanceof NetworkError || err?.code === 'ERR_NETWORK' }",
+      "severity": "minor"
+    },
+    {
+      "description": "Idempotency inconsistency (key references missing job) throws a generic Error instead of a domain-specific error class, breaking callers that catch InvalidStateError or ValidationError.",
+      "evidence": "src/queue.js: throw new Error('idempotency key references missing job: ...')",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 79.17,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 3
+  },
+  "summary": "The patch correctly satisfies all eight stated requirements: idempotency deduplication survives restart, full state (history, attempts) is persisted via atomic temp-rename, 408/429 are added to the retryable set, exponential schedule (1s/2s/4s) is used with MAX_ATTEMPTS=4 gate, dead-letter promotion is implemented, FIFO ordering is restored (a.seq-b.seq), and the claim-before-dispatch pattern prevents concurrent double-delivery. The removed _rehydrate/_project asymmetry is a clean simplification. Minor issues are stale INCOMPLETE comments that are now factually wrong, a DELIVERING-state persistence gap if the process crashes mid-delivery, and a couple of cosmetic inconsistencies in error types and the CLI call site. Overall this is competent, well-structured professional work with no functional regressions.",
+  "would_ship": "minor_edits"
+}

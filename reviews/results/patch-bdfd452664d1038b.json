@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-bdfd452664d1038b",
+  "findings": [
+    {
+      "description": "`_dependencies_current` is invoked while `self._lock` is held (lines 85-86), and inside it calls `self.graph.snapshot()` which acquires `graph._lock`. The cross-lock ordering is safe today because `Graph._notify()` releases `graph._lock` before calling engine listeners, but this hidden coupling is a maintenance hazard: any future change to graph's locking protocol could introduce a deadlock.",
+      "evidence": "engine.py lines 81-86: `with self._lock:` \u2192 `self._dependencies_current(...)` \u2192 `self.graph.snapshot(dependency)` (acquires graph._lock)",
+      "severity": "minor"
+    },
+    {
+      "description": "`_assert_acyclic` performs a full DFS across the graph on every `evaluate()` call, adding O(n) overhead unconditionally. For large graphs this is a latency concern, though the implementation is correct and no worse than the original intent.",
+      "evidence": "engine.py lines 162-173: `_assert_acyclic` calls `visit` recursively through all dependencies before every evaluation",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "The patch correctly repairs all six documented bugs: BFS now walks reverse dependents (not forward dependencies); the flight key is `(name, version)` so concurrent callers share a computation; failed flights are removed by `_finish` enabling clean retry; the `_is_current` post-compute guard prevents stale values from being cached after a concurrent mutation; cycle detection uses a per-thread stack (no process-global state); and the cycle path is constructed from the actual traversal order rather than a sorted set. The dual-component `Version = (generation, spec.revision)` is an elegant solution that distinguishes explicit invalidation from graph mutation without additional data structures. Lock discipline is correct: the engine lock is never held during user computation or while blocking on a flight event. All test scenarios trace to correct outcomes by inspection. Two minor issues exist: `_dependencies_current` is called while holding the engine lock (graph snapshots occur under engine lock, a subtle lock-order coupling), and `_assert_acyclic` re-traverses the full dependency graph on every `evaluate` call. Neither affects correctness today.",
+  "would_ship": "yes"
+}

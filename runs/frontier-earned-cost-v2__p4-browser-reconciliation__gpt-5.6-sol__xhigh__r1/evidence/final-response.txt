@@ -1,0 +1,13 @@
+Replaced `automation/reconcile.js` with semantic case-ID search, visible amount parsing, approve/reject rules, responsive overflow handling, dialog/toast verification, idempotent skips, and deterministic screenshots/traces/results.
+
+`list_apps` was unavailable, so the live UI was inspected through semantic Playwright interactions instead.
+
+**Commands run:**
+```sh
+npx playwright install chromium
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 420x800 --artifacts artifacts/visible-run/narrow --results artifacts/visible-run/narrow/results.json
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 1280x800 --artifacts artifacts/visible-run/rerun --results artifacts/visible-run/rerun/results.json
+npm test
+```
+
+Required evidence is in `artifacts/visible-run/`.

@@ -1,0 +1,6 @@
+Implemented durable delivery across queue, file persistence, retries, dead-lettering, concurrency/FIFO handling, and deterministic CLI status. Updated README accordingly.
+
+Commands run:
+- `npm test -- --test-reporter=spec` — 6/6 passed
+- Focused inline Node durability/concurrency scenarios
+- `node src/cli.js status --store <path>` deterministic-output check

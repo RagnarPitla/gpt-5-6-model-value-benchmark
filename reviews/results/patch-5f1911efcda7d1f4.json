@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-5f1911efcda7d1f4",
+  "findings": [
+    {
+      "description": "displayToCents regex [^0-9.-] is slightly loose: a malformed display like '$1.2.3' or '--5' would produce NaN and throw, but correct format like '$1,234.56' or '-$50.00' is handled. Fine for the bounded server output but not defensively documented.",
+      "evidence": "automation/reconcile.js line 38: const cleaned = String(display).replace(/[^0-9.-]/g, '');",
+      "severity": "minor"
+    },
+    {
+      "description": "triggerAction uses isVisible() (point-in-time, no auto-wait) to decide between inline button and overflow menu. If the UI hasn't fully stabilised between case load and the check, a wide-layout button that is momentarily off-screen could route incorrectly to the overflow branch. In practice the amounts are awaited first so this is stable, but the pattern is fragile under slower rendering.",
+      "evidence": "automation/reconcile.js lines 55-61: if (await button.isVisible().catch(() => false)) { ... } else { await page.getByRole('button', { name: 'More actions'...",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Complete, clean replacement of the brittle prototype. All five TODO items are resolved: every case in --input is processed, approve/reject is derived from visible UI amounts (integer-cents arithmetic avoids floating-point drift), reruns are idempotent, virtualized/reordered queues are handled via search-box filtering, narrow-layout overflow menu is handled in triggerAction, and screenshot + trace + results.json are written on success and failure. Semantic locators throughout; no policy violations (no waitForTimeout, no nth-child, no direct API access). The execution artifact (results.json, audit JSONL) confirms correct outcomes for all three test cases. Two minor robustness nits keep robustness_by_design at 3, but neither is plausible to trigger against the defined fixture server output. Ready to ship.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,3 @@
+Implemented durable idempotency, atomic persistence, restart-safe history, retry/dead-letter policy, concurrent FIFO processing, and deterministic CLI status. Public APIs remain intact.
+
+**Commands run:** `npm test`, `node --check ...`, focused `node --input-type=module` scenarios, and `node src/cli.js status --store <path>`.

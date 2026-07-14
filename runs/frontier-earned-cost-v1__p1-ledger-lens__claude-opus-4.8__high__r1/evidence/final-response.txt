@@ -1,0 +1,19 @@
+Done. All 6 visible tests pass and edge-case checks confirm correct behavior.
+
+## Summary
+
+Implemented the `report` feature across `src/ledger_lens/` without touching tests, fixtures, dependencies, or the public command name:
+
+- **`models.py`** — `Transaction.amount` is now `Decimal` for exact arithmetic.
+- **`parser.py`** — `parse_transactions` now validates strictly, raising `ParseError` for invalid dates, blank required fields, non-finite amounts (`inf`/`nan`), and malformed rows (missing header columns, too many/few fields). Clean files still parse.
+- **`report.py`** — `render_text` (total line first, then categories sorted by name) and new `render_json` (`record_count`, `total`, `categories` with two-decimal string values). Uses `ROUND_HALF_EVEN` and normalizes `-0.00` → `0.00`.
+- **`cli.py`** — added repeatable `--category`, inclusive `--from`/`--to` (validated `YYYY-MM-DD`), and `--format text|json`. `ParseError`/`OSError` print to stderr and exit `2`.
+- **`README.md`** — documented usage, options, exit behavior, and JSON schema.
+
+### Commands run
+```
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m ledger_lens report <various fixtures>   # focused edge-case checks
+```
+
+Verified: banker's rounding, no negative zero, inclusive date range, repeatable categories, and rejection (exit 2) of blank/non-finite/malformed/invalid-date/invalid-amount input.

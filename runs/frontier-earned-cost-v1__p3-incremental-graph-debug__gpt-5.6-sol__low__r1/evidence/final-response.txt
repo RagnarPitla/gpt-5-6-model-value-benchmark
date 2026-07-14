@@ -1,0 +1,10 @@
+Repaired the incremental engine.
+
+**Root causes:** incorrect dependency-direction invalidation, thread-keyed flights, retained failed flights, unsafe stale publication, and global unordered cycle tracking.
+
+**Changes:** deterministic BFS reverse invalidation, shared generation-keyed flights, exception cleanup/retry, stale-result discard/recompute, invocation-local stable cycle detection, and safe engine notification during removal.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 passed
+- Deterministic publication-race and attached-removal checks
+- `python3 -m compileall -q src`

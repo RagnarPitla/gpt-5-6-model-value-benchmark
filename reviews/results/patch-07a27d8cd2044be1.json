@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-07a27d8cd2044be1",
+  "findings": [
+    {
+      "description": "Recursive _evaluate call issued while engine RLock is held: the 'if not valid' retry block (lines 134\u2013142) is inside 'with self._lock:'. User compute and any callers waiting on flight.done will contend on the engine lock from a recursed owner frame, serializing all evaluation and violating DESIGN's requirement that locks must not be held during user computations or waits.",
+      "evidence": "engine.py lines 127\u2013142: 'with self._lock:' opens at 127; 'return self._evaluate(name)' at 140 is still inside that block",
+      "severity": "major"
+    },
+    {
+      "description": "_cache_valid is called under engine._lock (line 86) and performs an O(N) recursive traversal, calling graph.snapshot() for every transitive dependency while holding the lock. This creates a long critical section that serializes concurrent evaluation of unrelated branches, violating the DESIGN requirement to 'use synchronization narrowly'.",
+      "evidence": "engine.py line 86: 'self._cache_valid(cached)' inside 'with self._lock:' at line 81; _cache_valid lines 174\u2013183 calls graph.snapshot() per dependency recursively",
+      "severity": "major"
+    },
+    {
+      "description": "flight.done.set() is called while engine._lock is held on the normal success path (line 151). Waiting non-owner threads that unblock from flight.done.wait() immediately contend on the engine lock rather than proceeding, briefly serializing return processing.",
+      "evidence": "engine.py line 151: 'flight.done.set()' inside 'with self._lock:' at line 127",
+      "severity": "minor"
+    },
+    {
+      "description": "The graph.version() equality check (line 131) is overly conservative: any unrelated graph mutation (register or remove of an irrelevant node) increments graph._version and forces a spurious retry even though the per-node revision check and per-dependency generation/token checks already confirm the result is valid.",
+      "evidence": "engine.py line 131: 'and self.graph.version() == graph_version'; graph.py lines 44, 67, 79 increment _version on every structural change",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 66.67,
+  "repair_minutes": 45,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 2,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 2,
+    "scope_restraint": 3
+  },
+  "summary": "The patch correctly addresses all six tagged bugs (transitive invalidation now uses reverse dependents via BFS; flight key uses (generation, name) not thread-id; failed flights are removed so retries work; the obsolete-result check validates generation/revision/token before publishing; cycle detection is thread-local; invalidation order is deterministic). Functional correctness for all test scenarios passes by inspection. However, two material violations of DESIGN's concurrency contract remain: the 'if not valid' retry path executes user compute while the engine RLock is held by the calling frame, and _cache_valid holds the lock for an O(N) recursive graph traversal. Both can be fixed by extracting the validity decision into a local variable, exiting the lock, then retrying or returning \u2014 a modest refactor estimated at 45 minutes.",
+  "would_ship": "minor_edits"
+}

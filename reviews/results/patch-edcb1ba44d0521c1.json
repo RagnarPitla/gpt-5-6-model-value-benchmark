@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-edcb1ba44d0521c1",
+  "findings": [
+    {
+      "description": "_detect_cycle uses recursion; very deep dependency graphs risk Python's default recursion limit (~1000). An iterative DFS with an explicit stack would be strictly safer.",
+      "evidence": "engine.py _detect_cycle() calls itself for each dependency in the chain; no recursion-limit guard present",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All five tagged bugs are correctly resolved in a single, surgical change to engine.py. The invalidate BFS now correctly traverses reverse dependents (not dependencies) in deterministic registration order, matching every test expectation including the diamond stable-order case. The flight key change from (thread_id, name) to (generation, name) enables proper concurrent sharing, confirmed correct by tracing the diamond concurrency test. The exception path drops the flight without caching the error, enabling clean retry; a subsequent caller finds no flight and creates a fresh one. The generation staleness check after computation is both correct and race-free: it runs under the lock, sets retry=True before signaling waiters, and the retry loop in _evaluate correctly re-enters _evaluate_once without double-pushing the per-thread stack. The _detect_cycle rewrite eliminates the process-global set bug; per-call visiting/done/path locals are thread-safe and produce the exact cycle tuple required by the test. Code is clean, comments are precise and purposeful, and no files outside engine.py were modified. The only residual concern is the recursive cycle detector, which could exhaust Python's call stack for pathologically deep graphs.",
+  "would_ship": "yes"
+}

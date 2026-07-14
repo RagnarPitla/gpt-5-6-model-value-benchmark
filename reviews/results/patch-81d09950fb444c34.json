@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-81d09950fb444c34",
+  "findings": [
+    {
+      "description": "`_assert_acyclic_unlocked` is called unconditionally in `_prepare` before the cache-hit fast path, while holding `self.graph._lock`. Every `evaluate()` call\u2014including cache hits\u2014now pays an O(E) DFS under the graph lock, serializing all evaluation globally and negating the \"independent branches remain concurrent\" requirement for graphs of non-trivial size.",
+      "evidence": "engine.py `_prepare`: `self._assert_acyclic_unlocked(name)` is the first statement inside `with self.graph._lock:`, before `cached = self._cache.get(name)`; the thread-local stack in `_evaluate` already provides cycle detection for the recursive case so the DFS is redundant for non-cycle paths.",
+      "severity": "minor"
+    },
+    {
+      "description": "`_invalidate` acquires `self.graph._lock` explicitly and then calls `_transitive_dependents` which immediately re-acquires the same RLock. The double acquisition is safe due to RLock reentrance but is noisy and can mislead maintainers about the locking contract.",
+      "evidence": "engine.py `_invalidate`: `with self.graph._lock: affected = self.graph._transitive_dependents(...)` \u2192 graph.py `_transitive_dependents`: `with self._lock:` (graph's own lock).",
+      "severity": "minor"
+    },
+    {
+      "description": "`_notify` is now called inside the graph mutation lock (register/replace/remove), meaning every mutation listener runs while the graph lock is held. The engine's `_on_graph_mutation` listener then acquires `engine._lock` under `graph._lock`, which works (lock order is always graph\u2192engine) but means graph mutations are serialised with engine cache updates and could contend under load.",
+      "evidence": "graph.py patch moves `self._notify(name)` inside `with self._lock:` in all three mutating methods; `_notify` itself now drops its own internal lock acquire.",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 30,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All five documented bugs are correctly and completely fixed: transitive invalidation now uses BFS over reverse dependents; the flight key is changed to (name, generation, revision) enabling real cross-thread sharing; `_finish_error` removes the flight so exceptions are retried rather than cached; `_publish` validates both node revision and dependency versions against current state before committing; and cycle detection is replaced with a thread-local DFS that produces a stable, complete path. Lock ordering (always graph\u2192engine) is consistent throughout, removing deadlock risk. The `_Version` dataclass neatly encodes the (generation, revision) pair used for obsolescence detection. The one actionable concern is that `_assert_acyclic_unlocked` runs under the graph lock on every `_prepare` call including cache hits, creating an O(E)-per-evaluate serialisation point that contradicts the stated concurrency goal for independent branches at scale. Moving the check to after the cache-hit return, or eliding it when the thread-local stack already provides the guarantee, would resolve this with minimal surgery.",
+  "would_ship": "minor_edits"
+}

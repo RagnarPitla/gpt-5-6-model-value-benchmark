@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-03e6986fe29e42b1",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All five named bugs are correctly identified and fixed. (1) invalidate now BFS-walks reverse dependents via graph.dependents() with UnknownNodeError guarding the post-remove call. (2) Flight key changed from (thread_id, name) to (generation, name), enabling proper cross-thread sharing. (3) Failed flights are removed from _flights before signalling, so the next call gets a clean slate. (4) The obsolete-result check compares generation after compute and marks flight.obsolete before retrying, correctly handling mutation-during-evaluation. (5) _assert_acyclic uses local visiting/path state instead of the module-level global, fixing both concurrency conflation and path-ordering. Extraction of _run_flight improves readability without over-engineering. Lock discipline is correct: the lock is never held during user computation or while threads wait on flight.done. The _RETRY sentinel placed after the class is slightly unconventional but clear and functional. No correctness, deadlock, or maintenance issues found.",
+  "would_ship": "yes"
+}

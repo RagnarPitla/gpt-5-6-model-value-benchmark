@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-006bc2e2120afffd",
+  "findings": [
+    {
+      "description": "`_assert_acyclic` (the public-lock wrapper at lines 187-189) is dead code: nothing calls it after the refactor moved all call sites to `_assert_acyclic_unlocked` via `_acquire`. It clutters the class and could mislead maintainers into thinking there is an external entry point.",
+      "evidence": "engine.py line 187-189; grep shows `_assert_acyclic` appears only as a definition and as a call to `_assert_acyclic_unlocked`\u2014never invoked from outside the class",
+      "severity": "minor"
+    },
+    {
+      "description": "`_assert_acyclic_unlocked` (a full DFS) is re-executed on every iteration of the `while True` retry loop inside `_evaluate`, even on retries caused purely by staleness where the graph has not changed. This serializes retrying evaluators on `graph._lock` for no correctness gain.",
+      "evidence": "engine.py line 132 inside `_acquire`, which is called at the top of every loop iteration in `_evaluate` lines 94-126",
+      "severity": "minor"
+    },
+    {
+      "description": "The 5-tuple return from `_acquire` is semantically overloaded (two of the five slots are mutually exclusive with each other, and two others are always None when one is set). Callers must read the function signature carefully; a small named dataclass or two overloaded paths would be clearer.",
+      "evidence": "engine.py lines 128-146, callers at lines 95-146",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Solid, targeted repair of all five BUG-commented defects: the transitive invalidation now correctly walks reverse-dependency (dependents) edges; the flight key is (name, generation) so concurrent callers share one computation; errored flights are cleaned up and retried correctly; stale-result detection via revision+generation comparison in _publish/_finish_error prevents publishing values computed from obsolete dependency versions; and the cycle check is replaced with a proper per-invocation DFS under the graph lock that delivers the exact path required by DESIGN.md. Lock ordering (graph._lock \u2192 engine._lock) is consistent everywhere, eliminating deadlock risk. The mutation listener is now called inside the graph lock so invalidation and mutation become atomically visible to evaluators. Three minor issues: one dead method, one redundant per-retry DFS invocation, and an opaque 5-tuple return value. None of these affect correctness or test passage; all are quickly addressed.",
+  "would_ship": "minor_edits"
+}

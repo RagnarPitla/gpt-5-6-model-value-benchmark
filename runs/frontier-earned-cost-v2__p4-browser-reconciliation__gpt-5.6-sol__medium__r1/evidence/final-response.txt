@@ -1,0 +1,8 @@
+Replaced `automation/reconcile.js` with semantic, viewport-resilient Playwright automation supporting business-rule decisions, dialogs/toasts, traces/screenshots, failures, and idempotent reruns. Acceptance artifacts are in `artifacts/visible-run`.
+
+Commands run:
+- `npx playwright install chromium`
+- `node --check automation/reconcile.js && npm test`
+- Narrow `520x780` reconciliation and idempotent rerun commands against `http://127.0.0.1:4173`
+
+`npm test`: **2 passed**.

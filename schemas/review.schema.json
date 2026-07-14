@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rbuild.ai/schemas/frontier-benchmark/review.schema.json",
+  "title": "Blind benchmark review",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "artifact_id",
+    "reviewer",
+    "scores",
+    "would_ship",
+    "repair_minutes",
+    "findings",
+    "summary"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "artifact_id": {
+      "type": "string"
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "scores": {
+      "type": "object",
+      "required": [
+        "correctness_by_inspection",
+        "clarity",
+        "architecture_fit",
+        "scope_restraint",
+        "robustness_by_design",
+        "maintainability"
+      ],
+      "additionalProperties": {
+        "type": "integer",
+        "minimum": 0,
+        "maximum": 4
+      }
+    },
+    "normalized_score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "would_ship": {
+      "enum": [
+        "yes",
+        "minor_edits",
+        "major_rework",
+        "no"
+      ]
+    },
+    "repair_minutes": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "findings": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": [
+          "severity",
+          "description",
+          "evidence"
+        ],
+        "properties": {
+          "severity": {
+            "enum": [
+              "minor",
+              "major",
+              "critical"
+            ]
+          },
+          "description": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "summary": {
+      "type": "string"
+    }
+  }
+}

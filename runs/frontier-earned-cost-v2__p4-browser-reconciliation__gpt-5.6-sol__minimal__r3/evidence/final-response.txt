@@ -1,0 +1,3 @@
+Replaced `automation/reconcile.js` with semantic, responsive Playwright automation supporting business-rule decisions, idempotency, delayed UI updates, diagnostics, screenshots, traces, and deterministic results. Desktop and narrow reruns pass; artifacts are under `artifacts/visible-run/`.
+
+Commands run: `npx playwright install chromium`, `node --check automation/reconcile.js`, narrow 640x800 harness twice, and `npm test` (2/2 passing). The requested `list_apps` tool was unavailable in this session.

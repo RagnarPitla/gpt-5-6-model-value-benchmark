@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-1176189b2d9073f0",
+  "findings": [
+    {
+      "description": "The entire case-processing loop is inside a single try/catch. A timeout or search miss on any one case aborts all subsequent cases with no retry. For a multi-case input this means a transient glitch on case N prevents cases N+1\u2026M from being attempted at all.",
+      "evidence": "automation/reconcile.js lines 240-250: `for (const item of requested)` loop is entirely inside the top-level try block; any thrown error jumps to the failure handler and exits.",
+      "severity": "minor"
+    },
+    {
+      "description": "The identifier `requested` is reused for two semantically different things: the array of input cases in `main()` and the 'Requested refund amount' metric inside `reconcileCase()`. No runtime conflict (separate scopes), but momentarily confusing when reading both functions.",
+      "evidence": "automation/reconcile.js line 217 (`const requested = Array.isArray(...)`) vs. line 151 (`const requested = await readMetricCents(page, 'Requested refund amount')`).",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, complete replacement of the brittle starter. All six TODO items from the prototype are addressed: every case in the input is processed, approve/reject is derived from visible UI amounts, reruns are idempotent, virtualized/reordered rows are handled via the search box, narrow-layout tabs and overflow menu are covered, bounded confirmation delays use Playwright auto-waiting, and screenshot/trace/results.json evidence is saved on both success and failure paths. Policy-lint rules (no nth-child, no fixed sleeps, no direct API calls) are satisfied throughout. The only actionable gap is the single try/catch around the case loop \u2014 a per-case error boundary would make the bot more resilient to intermittent failures on individual cases without aborting the whole run.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-af1fe01a5270ac7f",
+  "findings": [
+    {
+      "description": "JOB_STATES.FAILED is retained in TERMINAL_STATES and emitted in status counts but is never set by the new code, leaving it as permanent dead code with no migration or deprecation path documented beyond the inline comment.",
+      "evidence": "src/schema.js: FAILED: 'failed' kept in JOB_STATES and TERMINAL_STATES; src/worker.js never assigns JOB_STATES.FAILED",
+      "severity": "minor"
+    },
+    {
+      "description": "_project() returns this.state.jobs by reference rather than a clone; harmless today because the return value is immediately JSON-stringified, but a future caller that mutates the projected object would silently corrupt in-memory state.",
+      "evidence": "src/store.js _project(): jobs: this.state.jobs (no clone call)",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All eight task requirements are correctly implemented and verifiable by inspection. Idempotency deduplication works across restarts via the persisted index; the full job record (attempts, history, result, deadLetter) is persisted and rehydrated faithfully; atomic rename prevents half-written JSON; validateState fails closed on malformed files; 408/429 are correctly classified as retryable; the 1s/2s/4s exponential schedule uses RETRY_SCHEDULE_MS indexed against the post-increment attempt count; dead-lettering triggers at exactly four failed attempts; _claim() synchronously marks DELIVERING before any await, preventing duplicate delivery while allowing unrelated jobs to proceed; FIFO tie-breaking is fixed to ascending seq; and buildStatus produces deterministic, stack-free, path-free output. The two minor findings (dead FAILED state, _project reference) are both safe in the current scope and need at most a quick documentation touch.",
+  "would_ship": "yes"
+}

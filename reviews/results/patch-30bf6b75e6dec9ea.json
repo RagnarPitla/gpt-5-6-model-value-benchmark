@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-30bf6b75e6dec9ea",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All eight task requirements are met correctly. Idempotency deduplication uses `store.getIdempotency` before creating, persisting the key-to-id link atomically with the job. Full job state (attempts, history, result, deadLetter, updatedAt) is now round-tripped through `_project`/`_rehydrate`, so restarts are faithful. `commit()` uses write-to-tmp then atomic rename. `classifyOutcome` correctly adds 408/429. The retry schedule indexes `RETRY_SCHEDULE_MS[job.attempts - 1]` for attempts 1\u20133, and the `job.attempts < MAX_ATTEMPTS` guard dead-letters on attempt 4. The `_inflight` Set is populated synchronously before every `await`, preventing duplicate delivery within a tick (and DELIVERING recovery for crash-interrupted ticks). FIFO tie-breaking is fixed from newest-first to `a.seq - b.seq`. CLI drops `storePath` from output, guards history with `Array.isArray`, uses `String(last.error)` to avoid leaking stacks, and handles `InvalidStateError` at load. Code is concise, well-commented, and touches only the six required files without adding dependencies.",
+  "would_ship": "yes"
+}

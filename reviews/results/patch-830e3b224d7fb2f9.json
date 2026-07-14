@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-830e3b224d7fb2f9",
+  "findings": [
+    {
+      "description": "`_assert_acyclic` holds the graph RLock for the entire DFS traversal on every `evaluate()` call (including each retry iteration), serializing concurrent mutation against every top-level evaluation until the full reachable subgraph has been walked. For large or frequently mutated graphs this unnecessarily narrows the concurrency window. Correctness is not affected.",
+      "evidence": "engine.py `_assert_acyclic`: `with self.graph._locked(): visit(name)` where `visit` recurses through all transitive dependencies before releasing",
+      "severity": "minor"
+    },
+    {
+      "description": "`_RetryEvaluation` is an internal control-flow exception whose raise sites, propagation contract, and expected catchers are not documented. New maintainers must trace multiple code paths to understand when it propagates versus when it is swallowed.",
+      "evidence": "engine.py class `_RetryEvaluation` has no docstring; raised in six places across `_evaluate`, `_finish_flight`, and the non-owner wait path without inline explanation",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "A surgical, well-executed fix to all five documented bugs. The flight key is correctly changed to (name, generation) enabling genuine cross-thread sharing of in-flight computations. Invalidation is rewritten as proper BFS over dependents in deterministic registration order. The post-computation revision+generation staleness check prevents publishing results derived from an obsolete dependency version. Exception handling now distinguishes current errors (delivered to waiters) from obsolete ones (converted to stale+retry). The `_assert_acyclic` rewrite replaces a process-global mutable set with a thread-local iterative DFS that produces stable, correct cycle paths. Lock ordering is enforced consistently as graph-lock \u2192 engine-lock throughout every code path, eliminating deadlock risk. Moving `_notify` inside the mutation locks in graph.py and before the deletion in `remove` ensures listeners always see a coherent, complete graph state. Two minor clarity issues exist: the graph lock is held for the full acyclic DFS on every evaluate call, and the `_RetryEvaluation` control-flow contract is implicit. Neither affects correctness or shippability.",
+  "would_ship": "yes"
+}

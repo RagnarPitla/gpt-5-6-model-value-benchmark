@@ -1,0 +1,14 @@
+{
+  "name": "webhook-workbench",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Durable local webhook delivery service (benchmark starter).",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test",
+    "status": "node src/cli.js status"
+  }
+}

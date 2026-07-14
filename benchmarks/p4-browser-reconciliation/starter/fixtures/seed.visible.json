@@ -1,0 +1,38 @@
+{
+  "seedId": "visible-v1",
+  "description": "Deterministic visible fixture: one valid approval, one over-limit rejection, one already-finalized skip. Amounts are integer cents.",
+  "cases": [
+    {
+      "id": "CASE-1001",
+      "customer": "Nadia Fuller",
+      "orderId": "ORD-55012",
+      "capturedCents": 12000,
+      "requestedCents": 4500,
+      "initialStatus": "Pending",
+      "priorRefunds": []
+    },
+    {
+      "id": "CASE-1002",
+      "customer": "Owen Brandt",
+      "orderId": "ORD-55033",
+      "capturedCents": 8000,
+      "requestedCents": 6500,
+      "initialStatus": "Pending",
+      "priorRefunds": [
+        { "date": "2026-05-14", "note": "Damaged item partial", "cents": 3000 }
+      ]
+    },
+    {
+      "id": "CASE-1003",
+      "customer": "Priya Anand",
+      "orderId": "ORD-55048",
+      "capturedCents": 20000,
+      "requestedCents": 5000,
+      "initialStatus": "Approved",
+      "initialReason": "Refund approved during prior shift",
+      "priorRefunds": [
+        { "date": "2026-05-02", "note": "Shipping adjustment", "cents": 2500 }
+      ]
+    }
+  ]
+}

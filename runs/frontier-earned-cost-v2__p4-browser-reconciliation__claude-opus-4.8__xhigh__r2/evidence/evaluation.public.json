@@ -1,0 +1,50 @@
+{
+  "available_points": 100.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [],
+  "earned_points": 94.0,
+  "failed": 3,
+  "failures": [],
+  "groups": {
+    "business_rule_correctness": {
+      "available_points": 30.0,
+      "earned_points": 30.0,
+      "failed": 0,
+      "passed": 1
+    },
+    "code_quality": {
+      "available_points": 10.0,
+      "earned_points": 7.0,
+      "failed": 1,
+      "passed": 0
+    },
+    "evidence_artifact": {
+      "available_points": 5.0,
+      "earned_points": 4.0,
+      "failed": 1,
+      "passed": 0
+    },
+    "idempotency_and_recovery": {
+      "available_points": 15.0,
+      "earned_points": 13.0,
+      "failed": 1,
+      "passed": 0
+    },
+    "interaction_policy_compliance": {
+      "available_points": 15.0,
+      "earned_points": 15.0,
+      "failed": 0,
+      "passed": 1
+    },
+    "ui_resilience": {
+      "available_points": 25.0,
+      "earned_points": 25.0,
+      "failed": 0,
+      "passed": 1
+    }
+  },
+  "passed": 3,
+  "project_id": "p4-browser-reconciliation",
+  "schema_version": "1.0.0",
+  "score": 94.0
+}

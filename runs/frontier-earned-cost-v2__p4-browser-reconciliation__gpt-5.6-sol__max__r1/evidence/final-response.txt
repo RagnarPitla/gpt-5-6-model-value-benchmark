@@ -1,0 +1,10 @@
+Implemented resilient UI-only reconciliation in `automation/reconcile.js`: semantic case lookup, exact-cent decisions, responsive overflow handling, dialog/toast waits, idempotent skips, deterministic results, screenshots, and traces. Results: CASE-1001 approved, CASE-1002 rejected, CASE-1003 skipped.
+
+**Commands run:**
+```bash
+npx playwright install chromium
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 420x800 --artifacts ../evidence/copilot-home/session-state/7c5bf561-f5a9-45d8-8c81-a19ddb4b51dc/files/narrow-run --results ../evidence/copilot-home/session-state/7c5bf561-f5a9-45d8-8c81-a19ddb4b51dc/files/narrow-run/results.json
+npm test
+```
+
+Acceptance passes; final evidence is under `artifacts/visible-run/`.

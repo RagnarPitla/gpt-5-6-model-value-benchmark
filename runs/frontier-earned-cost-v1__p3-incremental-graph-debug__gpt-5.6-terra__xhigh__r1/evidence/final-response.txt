@@ -1,0 +1,5 @@
+**Repaired the incremental engine; all 23 visible tests pass.**
+
+- **Root causes:** per-thread flights prevented sharing, invalidation walked dependencies, cycle tracking was global/unstable, failed flights persisted, and publication ignored concurrent graph mutations.
+- **Changes:** added deterministic reverse-BFS invalidation, per-node generation flights with retry/cleanup, local stable cycle paths, and graph-version-guarded publication coordinated with mutations.
+- **Ran:** `PYTHONPATH=src python3 -m unittest discover -s tests -v`; focused deterministic concurrency/mutation checks; `PYTHONPATH=src python3 -m py_compile src/incremental_graph/*.py`.

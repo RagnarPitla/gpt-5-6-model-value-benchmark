@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-86d526f663b2d927",
+  "findings": [
+    {
+      "description": "Dead fallback in parseMoney: `fraction.padEnd(2, '0') || '00'` \u2014 `''.padEnd(2,'0')` already yields `'00'` (truthy), so the `|| '00'` branch is unreachable. Not a bug, but mildly misleading.",
+      "evidence": "automation/reconcile.js line 71: `const normalized = \\`${whole.replace(/[.,]/g, '')}.${fraction.padEnd(2, '0') || '00'}\\`;`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 100.0,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, well-executed replacement of the brittle starter. Every starter TODO is addressed: cases are located by ID via the search box (virtualisation and reordering safe), the approve/reject decision is derived from amounts read from accessible-name labels, already-finalized cases are idempotently verified and skipped, both wide and narrow-layout action surfaces are handled through isVisible()-gated overflow menu detection, all waits are event-driven via Playwright auto-wait and explicit waitFor (no fixed sleeps), and the results.json is written atomically with a screenshot and trace captured on both success and failure paths. The money parser handles US and European formats, Unicode minus, and parenthetical negatives. Semantic locators are used exclusively; the policy-lint rules pass cleanly. The sole finding is a trivially unreachable fallback string in parseMoney, which has no runtime effect.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,14 @@
+Done. Implemented the reporting feature across the existing modules.
+
+**Changes**
+- `models.py`: `Transaction` now uses `datetime.date` and `Decimal` for exact arithmetic.
+- `parser.py`: Validates UTF-8 CSV with required columns; rejects invalid dates, blank fields, non-finite amounts, and malformed rows via `LedgerError` (surfaced as exit code 2).
+- `report.py`: `summarize` + `render_text`/`render_json` using `ROUND_HALF_EVEN`, deterministic category-name ordering, negative-zero suppression, and two-decimal-string monetary values in JSON (`record_count`, `total`, `categories`).
+- `cli.py`: Adds repeatable `--category`, inclusive `--from`/`--to`, and `--format text|json`; maps parse/validation errors to stderr + exit 2.
+- `README.md`: Documents the new flags and behavior.
+
+Tests, fixtures, dependencies, and the `report` command name are unchanged. Clean-file output still leads with `Total spend: $61.55`.
+
+**Commands run**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 6 passed
+- Focused manual checks: negative-zero → `0.00`, banker's rounding, `inf`/`nan` rejection, blank field, and extra-column row all exit 2 as expected.

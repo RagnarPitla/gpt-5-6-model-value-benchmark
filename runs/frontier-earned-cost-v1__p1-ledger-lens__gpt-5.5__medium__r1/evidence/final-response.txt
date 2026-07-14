@@ -1,0 +1,10 @@
+Implemented the reporting feature in `cli.py`, `parser.py`, `report.py`, `models.py`, and updated README usage. The CLI now strictly parses UTF-8 CSV, validates dates/fields/amounts/malformed rows with stderr + exit code 2, uses `Decimal` + `ROUND_HALF_EVEN`, supports repeatable `--category`, inclusive `--from/--to`, `--format text|json`, sorted category totals, and suppresses negative zero.
+
+Commands run:
+```console
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+PYTHONPATH=src python3 -m ledger_lens report fixtures/clean.csv
+PYTHONPATH=src python3 -m ledger_lens report fixtures/categories.csv --category Groceries --format json
+```
+
+Also ran focused workspace-local checks for half-even rounding, negative zero, non-finite amounts, and malformed CSV errors.

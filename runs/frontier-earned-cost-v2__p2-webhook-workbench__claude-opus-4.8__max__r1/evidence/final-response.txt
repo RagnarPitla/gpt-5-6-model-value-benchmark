@@ -1,0 +1,20 @@
+All logic verified correct. The concurrency guard is airtight: claims (`_inFlight.add` + `DELIVERING` + `commit`) happen synchronously before the first `await`, so overlapping ticks can't double-deliver.
+
+## Summary
+
+Completed the durable delivery feature across 6 writable files (no tests/fixtures/package files touched, all documented exports preserved):
+
+- **schema.js** — added `JOB_STATES.DEAD_LETTER = 'dead_letter'` (+ terminal); `classifyOutcome` now retries network/408/429/5xx and treats other 4xx as permanent; `validateState` fails closed on malformed structure.
+- **queue.js** — `enqueue` returns the existing job for a repeated non-empty idempotency key (persisted link ⇒ works across restart).
+- **store.js** — persists full jobs (attempts/history/result/deadLetter survive restart); `commit()` writes to a temp file + `fsync` + atomic `rename`; corrupt files throw instead of being clobbered.
+- **worker.js** — FIFO tie-break by seq; synchronous in-flight claim (`delivering` + commit) prevents concurrent double-delivery while unrelated jobs proceed; backoff 1s/2s/4s via injected clock; dead-letters with a final summary after 4 attempts; reclaims crash-stranded `delivering` jobs.
+- **cli.js** — deterministic `status`: basename only (no absolute paths), message-only errors (no stacks), safe load error handling.
+- **README.md** — updated to document the finished behavior.
+
+**Requirements (1)–(8): all verified.** Transport, clock, and store stay injectable; no dependencies added; no network used.
+
+**Commands run:**
+- `npm test` → 6/6 pass (baseline and after changes)
+- Full 8-requirement verification script (idempotency, restart durability, atomic/fail-closed writes, retry classification, backoff, dead-letter, concurrency, FIFO, deterministic status) → all passed
+- `node src/cli.js status --store <path>` → clean deterministic JSON, no leftover temp file
+- Crash-mid-delivery recovery check → reclaimed and delivered

@@ -1,0 +1,15 @@
+{
+  "README.md": "22a881184492e8a36677d93a67c15d7e06ef6edee70cf465f3bc36435ac6e3a2",
+  "fixtures/categories.csv": "56e432e014e941ce966b5e8ac4ab2255c5252e738e14a0f6fa366d7e1e8cfcb7",
+  "fixtures/clean.csv": "a16f540dd52aabc738a463c9095c8fe1ffa67cbafb174bacae995527aac6d1f6",
+  "fixtures/invalid_date.csv": "198e7d97dd5e7c80fddfe1c99ddeaeb1fce967499bea90643fdf5dddd4a2c7bd",
+  "pyproject.toml": "3256fb51d59262bb51300019c2dcb6e5ae578d10419aec56c9aff9b448957190",
+  "src/ledger_lens/__init__.py": "893635b8921728eccce0b45fb05ae4cf35bf188ca2b45dfa8114e62fa6d2ea32",
+  "src/ledger_lens/__main__.py": "935a1c1166b0c1ea35a82256345000bf2c73ded718d77773bc27a71ecce28f7d",
+  "src/ledger_lens/cli.py": "b0596d45bb10ab52c183dd6e90119f6ac4d0e61ed3a36302a48ac189e85fcd83",
+  "src/ledger_lens/models.py": "193d529ef4e2451c8916281167f88d8f7429bef3c47e97e4e804949a429a1e66",
+  "src/ledger_lens/parser.py": "0b173f9fbe0a9ea386b24ab9c0bd4b54b500bacda8256e9b352101d84f6b7d4f",
+  "src/ledger_lens/report.py": "fbebec0082c7ebc8f6369807b6f0c07780909186f87f368a4a32c7425ca1a26e",
+  "tests/__init__.py": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "tests/test_cli.py": "6a258174ba543bb5466f2d1483ef819b31254880fc7b304848c4f45bb254c0c1"
+}

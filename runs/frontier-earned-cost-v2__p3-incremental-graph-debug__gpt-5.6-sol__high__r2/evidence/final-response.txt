@@ -1,0 +1,9 @@
+**Root cause:** invalidation traversed the wrong edges, flights were thread-scoped and retained failures, cycle detection used global unordered state, and publication lacked version validation.
+
+**Changes:** deterministic transitive reverse invalidation, shared versioned flights, exception cleanup/retry, stable cycle paths, and atomic revision checks that discard obsolete in-flight results without holding locks during computation or waiting.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 passed
+- Deterministic concurrency/mutation checks
+- Test suite across `PYTHONHASHSEED=0..19`
+- `python3 -m py_compile src/incremental_graph/*.py`

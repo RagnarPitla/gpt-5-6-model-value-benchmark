@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-2fc182d9577dff40",
+  "findings": [
+    {
+      "description": "In FileStore.commit(), if unlinkSync throws a non-ENOENT error the cleanup handler does `throw unlinkErr`, which exits before the outer `throw err`, so the original write/rename failure is silently replaced by the unlink error and the original context is lost.",
+      "evidence": "src/store.js lines 138-141: `catch (unlinkErr) { if (!unlinkErr || unlinkErr.code !== 'ENOENT') throw unlinkErr; }` followed by `throw err` which is now unreachable in that branch",
+      "severity": "minor"
+    },
+    {
+      "description": "DELIVERING-state jobs become permanently stuck if the process crashes between the lock-commit and the delivery outcome commit. On restart, isReady() rejects DELIVERING state, so affected jobs are never retried. This is an inherent at-least-once vs exactly-once tradeoff, but worth documenting given the stated durability goals.",
+      "evidence": "src/worker.js isReady() only accepts QUEUED or WAITING; no recovery path for DELIVERING on startup",
+      "severity": "minor"
+    },
+    {
+      "description": "`void storePath` inside buildStatus is an unusual idiom for suppressing an unused-binding warning; the param could simply be omitted from the destructuring pattern (`= {}` with no binding) for clarity.",
+      "evidence": "src/cli.js line 14: `void storePath;`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, correct implementation of all eight required features: idempotency deduplication surviving restarts, full field persistence with atomic rename-based commits, correct 408/429/5xx retry classification, 1s/2s/4s exponential schedule, dead-letter after four total attempts, DELIVERING-based concurrency lock, FIFO ordering, and host-independent status JSON. Changes are tightly scoped to the four affected source files with no dependency additions. The only actionable defects are a minor error-masking path in the cleanup branch of commit(), a documentation gap around DELIVERING-state stranding on crash, and a style nit. Production-quality work that needs only a small polish pass.",
+  "would_ship": "minor_edits"
+}

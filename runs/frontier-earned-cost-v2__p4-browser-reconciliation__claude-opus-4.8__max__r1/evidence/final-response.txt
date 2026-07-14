@@ -1,0 +1,25 @@
+Done. Both the visible acceptance test and the policy lint pass, and I verified the workflow end-to-end against real Chromium in wide and narrow layouts plus an idempotent rerun.
+
+## Summary of changes
+
+Rewrote **`automation/reconcile.js`** (only writable code touched) into a resilient Playwright workflow:
+
+- **Finds cases by ID** via the searchbox (survives virtualization/reordering); opens via the `Open case <ID>` button — never by row position.
+- **Reads all four amounts** (captured, prior refunds, remaining, requested) by accessible name and parses to exact integer cents.
+- **Rule:** approve when requested ≥ 0 and ≤ remaining, else reject; enters the reason, confirms in the dialog, and **auto-waits** for the status badge to settle (no fixed sleeps).
+- **Idempotent:** already-finalized cases are verified and skipped (rerun issues zero new decisions).
+- **Layout-agnostic:** handles the narrow viewport (Summary tab + "More actions" overflow menu) by visibility, not CSS position.
+- **Evidence:** success → deterministic `results.json` + `visible-run.png` + `trace.zip`; failure → `failure.png` + `trace.zip` + non-zero exit.
+- Uses only semantic locators (roles/accessible-names/labels/text); no `nth-child`, test-ids for business fields, storage, or direct API calls.
+
+Note: the `list_apps` computer-use tool wasn't available, so I inspected the app's authoritative source (its `app.js` header documents the stable accessible surface) and validated behavior by driving the live app headlessly.
+
+## Exact commands run
+```
+npx playwright install chromium          # provision browser (grader already has it cached)
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url <server> \
+     --viewport 1280x800 --artifacts <dir> --results <dir>/results.json   # + a 600x800 narrow run + idempotent rerun
+npm test                                 # ✔ acceptance (3 cases, artifacts, no direct API) + ✔ policy lint
+```
+
+Result: `pass 2, fail 0` — CASE-1001 approve→Approved, CASE-1002 reject→Rejected, CASE-1003 skip→Approved.

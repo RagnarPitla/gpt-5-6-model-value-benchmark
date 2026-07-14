@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-f0a40982b308a1c2",
+  "findings": [
+    {
+      "description": "_assert_acyclic acquires the graph lock and walks the full dependency subtree on every retry iteration. Under sustained concurrent mutation this puts unnecessary pressure on the graph lock on the hot path.",
+      "evidence": "engine.py evaluate() loop calls _assert_acyclic before every _evaluate; graph._dependency_snapshot acquires _lock and traverses all transitive deps",
+      "severity": "minor"
+    },
+    {
+      "description": "cycle_guard snapshot is validated only in the first _acquire call (top-level node); recursive calls only check ancestors. This is correct but non-obvious\u2014a future maintainer may not realise the snapshot covers the whole subtree and ancestors cover the in-progress path.",
+      "evidence": "engine.py _evaluate passes cycle_guard=None for all recursive calls; _acquire checks cycle_guard only when not None",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify_unlocked runs invalidation listeners synchronously while graph._lock is held, putting listener work on the mutation critical path. Safe (RLock is reentrant; graph\u2192engine ordering is preserved), but any slow engine or future listener will delay all graph mutations.",
+      "evidence": "graph.py _notify_unlocked called inside with self._lock: in register/replace/remove; _graph_mutated then calls _invalidation_order (reentrant) and _invalidate_names (engine lock)",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All five documented bugs are correctly fixed: BFS over reverse-dependents replaces the forwards walk in invalidate; _Version-keyed flights replace thread-id keys enabling true cross-thread deduplication; error completion removes the flight so retries start fresh; _finish_value/error verify generation+revision before publishing; and cycle detection uses per-call local DFS state instead of a process-global set. Lock ordering (graph\u2192engine, never reversed) is consistent throughout and no user computation runs while either lock is held. The _EvaluationRetry sentinel cleanly threads the retry signal across the call stack. Three minor issues exist\u2014repeated _assert_acyclic cost on retry, non-obvious cycle_guard scoping, and mutation-critical-path listener execution\u2014none of which affect correctness. Ready to ship with no functional changes required.",
+  "would_ship": "yes"
+}

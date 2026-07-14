@@ -1,0 +1,61 @@
+{
+  "available_points": 100.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "thread_cycle_isolation"
+  ],
+  "earned_points": 88.0,
+  "failed": 2,
+  "failures": [
+    {
+      "detail": "AssertionError: 122",
+      "group": "semantic_correctness",
+      "id": "high_fanout_linear",
+      "points": 7,
+      "status": "fail"
+    },
+    {
+      "detail": "AssertionError: first cycle check did not enter",
+      "group": "concurrency_and_staleness",
+      "id": "thread_cycle_isolation",
+      "points": 5,
+      "status": "fail"
+    }
+  ],
+  "groups": {
+    "concurrency_and_staleness": {
+      "available_points": 30.0,
+      "earned_points": 25.0,
+      "failed": 1,
+      "passed": 6
+    },
+    "property_tests": {
+      "available_points": 15.0,
+      "earned_points": 15.0,
+      "failed": 0,
+      "passed": 3
+    },
+    "regressions": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 5
+    },
+    "repair_quality": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 2
+    },
+    "semantic_correctness": {
+      "available_points": 35.0,
+      "earned_points": 28.0,
+      "failed": 1,
+      "passed": 3
+    }
+  },
+  "passed": 19,
+  "project_id": "p3-incremental-graph-debug",
+  "schema_version": "1.0.0",
+  "score": 88.0
+}

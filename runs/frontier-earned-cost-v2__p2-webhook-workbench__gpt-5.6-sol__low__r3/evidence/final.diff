@@ -1,0 +1,284 @@
+diff --git a/src/cli.js b/src/cli.js
+index d162d01..480c40b 100644
+--- a/src/cli.js
++++ b/src/cli.js
+@@ -13,7 +13,7 @@ import { JOB_STATES } from './schema.js';
+ //
+ // INCOMPLETE: this leaks the absolute store path and embeds raw error stacks
+ // from history, so output is neither host-independent nor free of stack traces.
+-export function buildStatus(state, { storePath } = {}) {
++export function buildStatus(state, _opts = {}) {
+   const counts = {};
+   for (const value of Object.values(JOB_STATES)) counts[value] = 0;
+ 
+@@ -34,7 +34,6 @@ export function buildStatus(state, { storePath } = {}) {
+ 
+   return {
+     version: state.version,
+-    storePath,
+     counts,
+     jobs,
+   };
+diff --git a/src/queue.js b/src/queue.js
+index 954f79c..3d6c034 100644
+--- a/src/queue.js
++++ b/src/queue.js
+@@ -24,6 +24,14 @@ export class Queue {
+   enqueue(event, options = {}) {
+     validateEvent(event);
+     const idempotencyKey = normalizeKey(options.idempotencyKey);
++    if (idempotencyKey) {
++      const existingId = this.store.getIdempotency(idempotencyKey);
++      if (existingId) {
++        const existing = this.store.getJob(existingId);
++        if (!existing) throw new Error(`idempotency key references missing job: ${existingId}`);
++        return existing;
++      }
++    }
+ 
+     const now = this.clock.now();
+     const seq = this.store.nextSeq();
+diff --git a/src/schema.js b/src/schema.js
+index f8f1717..8cb5eb1 100644
+--- a/src/schema.js
++++ b/src/schema.js
+@@ -15,9 +15,14 @@ export const JOB_STATES = Object.freeze({
+   // land in FAILED and exhausted retries never terminate. Dead-lettering is a
+   // required part of the feature and is not implemented yet.
+   FAILED: 'failed',
++  DEAD_LETTER: 'dead_letter',
+ });
+ 
+-export const TERMINAL_STATES = Object.freeze([JOB_STATES.DELIVERED, JOB_STATES.FAILED]);
++export const TERMINAL_STATES = Object.freeze([
++  JOB_STATES.DELIVERED,
++  JOB_STATES.FAILED,
++  JOB_STATES.DEAD_LETTER,
++]);
+ 
+ // Retry policy knobs. The delivery feature is expected to use an exponential
+ // schedule and a hard attempt boundary, but the starter only wires up a single
+@@ -59,6 +64,9 @@ export function classifyOutcome(outcome) {
+   if (typeof status === 'number' && status >= 200 && status < 300) {
+     return { retryable: false, kind: 'success' };
+   }
++  if (status === 408 || status === 429) {
++    return { retryable: true, kind: 'client_retryable' };
++  }
+   if (typeof status === 'number' && status >= 500 && status <= 599) {
+     return { retryable: true, kind: 'server_error' };
+   }
+@@ -83,8 +91,24 @@ export function emptyState() {
+ // does not actually validate reloaded state, so a malformed file is silently
+ // discarded instead of failing closed.
+ export function validateState(state) {
+-  if (!state || typeof state !== 'object') {
++  if (!state || typeof state !== 'object' || Array.isArray(state)) {
+     throw new InvalidStateError('persisted state is not an object');
+   }
++  if (state.version !== SCHEMA_VERSION) throw new InvalidStateError(`unsupported persisted state version: ${state.version}`);
++  if (!Number.isSafeInteger(state.seq) || state.seq < 0) throw new InvalidStateError('persisted state has an invalid sequence');
++  if (!state.idempotency || typeof state.idempotency !== 'object' || Array.isArray(state.idempotency)) {
++    throw new InvalidStateError('persisted state has an invalid idempotency index');
++  }
++  if (!state.jobs || typeof state.jobs !== 'object' || Array.isArray(state.jobs)) {
++    throw new InvalidStateError('persisted state has invalid jobs');
++  }
++  for (const [id, job] of Object.entries(state.jobs)) {
++    if (!job || typeof job !== 'object' || job.id !== id || !Number.isSafeInteger(job.seq)) {
++      throw new InvalidStateError(`persisted state has an invalid job: ${id}`);
++    }
++    if (!Object.values(JOB_STATES).includes(job.state) || !Array.isArray(job.history)) {
++      throw new InvalidStateError(`persisted state has invalid job data: ${id}`);
++    }
++  }
+   return state;
+ }
+diff --git a/src/store.js b/src/store.js
+index 5fb9be9..8aec774 100644
+--- a/src/store.js
++++ b/src/store.js
+@@ -84,12 +84,11 @@ export class FileStore extends BaseStore {
+     // fail closed with an actionable error and never clobber the bad file.
+     try {
+       const parsed = JSON.parse(raw);
+-      this.state = this._rehydrate(parsed);
++      validateState(parsed);
++      this.state = clone(parsed);
+     } catch (err) {
+-      if (err instanceof InvalidStateError) {
+-        // still swallowed today
+-      }
+-      this.state = emptyState();
++      if (err instanceof InvalidStateError) throw err;
++      throw new InvalidStateError(`cannot parse persisted state at ${this.path}: ${err.message}`);
+     }
+   }
+ 
+@@ -97,52 +96,7 @@ export class FileStore extends BaseStore {
+   // and delivery history are dropped, so after a restart every job looks brand
+   // new and its retry count starts over from zero.
+   _project() {
+-    const jobs = {};
+-    for (const [id, job] of Object.entries(this.state.jobs)) {
+-      jobs[id] = {
+-        id: job.id,
+-        seq: job.seq,
+-        idempotencyKey: job.idempotencyKey,
+-        event: job.event,
+-        url: job.url,
+-        state: job.state,
+-        nextAttemptAt: job.nextAttemptAt,
+-        createdAt: job.createdAt,
+-      };
+-    }
+-    return {
+-      version: this.state.version,
+-      seq: this.state.seq,
+-      idempotency: this.state.idempotency,
+-      jobs,
+-    };
+-  }
+-
+-  _rehydrate(parsed) {
+-    const jobs = {};
+-    for (const [id, job] of Object.entries(parsed.jobs || {})) {
+-      jobs[id] = {
+-        id: job.id,
+-        seq: job.seq,
+-        idempotencyKey: job.idempotencyKey ?? null,
+-        event: job.event,
+-        url: job.url,
+-        state: job.state,
+-        attempts: 0,
+-        nextAttemptAt: job.nextAttemptAt ?? null,
+-        history: [],
+-        result: null,
+-        deadLetter: null,
+-        createdAt: job.createdAt ?? 0,
+-        updatedAt: job.createdAt ?? 0,
+-      };
+-    }
+-    return {
+-      version: parsed.version,
+-      seq: parsed.seq,
+-      idempotency: parsed.idempotency || {},
+-      jobs,
+-    };
++    return clone(this.state);
+   }
+ 
+   commit() {
+@@ -150,6 +104,19 @@ export class FileStore extends BaseStore {
+     // fault mid-write leaves partially written JSON. Durable writes must stage
+     // to a temp file and atomically rename into place.
+     const data = JSON.stringify(this._project());
+-    this.fs.writeFileSync(this.path, data);
++    const tempPath = `${this.path}.tmp-${process.pid}-${FileStore._tempSeq++}`;
++    try {
++      this.fs.writeFileSync(tempPath, data);
++      this.fs.renameSync(tempPath, this.path);
++    } catch (err) {
++      try {
++        this.fs.unlinkSync(tempPath);
++      } catch (cleanupError) {
++        if (!cleanupError || cleanupError.code !== 'ENOENT') throw cleanupError;
++      }
++      throw err;
++    }
+   }
+ }
++
++FileStore._tempSeq = 0;
+diff --git a/src/worker.js b/src/worker.js
+index be3fce8..66aadb8 100644
+--- a/src/worker.js
++++ b/src/worker.js
+@@ -4,13 +4,11 @@
+ 
+ import {
+   JOB_STATES,
++  MAX_ATTEMPTS,
+   RETRY_SCHEDULE_MS,
+   classifyOutcome,
+ } from './schema.js';
+-
+-// The starter uses a single constant delay for every retry instead of the
+-// documented 1s / 2s / 4s schedule.
+-const CONSTANT_RETRY_DELAY_MS = RETRY_SCHEDULE_MS[0];
++import { NetworkError } from './transport.js';
+ 
+ export class Worker {
+   constructor({ store, clock, transport }) {
+@@ -38,13 +36,21 @@ export class Worker {
+       .sort((a, b) => {
+         if (a.nextAttemptAt !== b.nextAttemptAt) return a.nextAttemptAt - b.nextAttemptAt;
+         // "Newest first" heuristic: this is not FIFO and reorders ties.
+-        return b.seq - a.seq;
++        return a.seq - b.seq;
+       });
+ 
++    const claimed = [];
+     for (const job of ready) {
+-      await this._deliver(job);
++      const fresh = this.store.getJob(job.id);
++      if (!fresh || (fresh.state !== JOB_STATES.QUEUED && fresh.state !== JOB_STATES.WAITING)) continue;
++      fresh.state = JOB_STATES.DELIVERING;
++      fresh.updatedAt = now;
++      this.store.putJob(fresh);
++      claimed.push(fresh);
+     }
+-    return ready.length;
++    if (claimed.length) this.store.commit();
++    await Promise.all(claimed.map((job) => this._deliver(job)));
++    return claimed.length;
+   }
+ 
+   async _deliver(job) {
+@@ -56,7 +62,7 @@ export class Worker {
+       outcome = { status: response.status };
+     } catch (err) {
+       error = err;
+-      outcome = { networkError: true };
++      outcome = { networkError: err instanceof NetworkError || err?.code === 'ERR_NETWORK' };
+     }
+ 
+     const fresh = this.store.getJob(job.id) || job;
+@@ -69,11 +75,11 @@ export class Worker {
+       fresh.nextAttemptAt = null;
+       fresh.result = { status: response.status };
+       fresh.history.push({ attempt: fresh.attempts, outcome: 'delivered', status: response.status });
+-    } else if (classification.retryable) {
++    } else if (classification.retryable && fresh.attempts < MAX_ATTEMPTS) {
+       // INCOMPLETE: constant delay and no attempt boundary. Retryable failures
+       // are rescheduled forever and never dead-letter.
+       fresh.state = JOB_STATES.WAITING;
+-      fresh.nextAttemptAt = this.clock.now() + CONSTANT_RETRY_DELAY_MS;
++      fresh.nextAttemptAt = this.clock.now() + RETRY_SCHEDULE_MS[fresh.attempts - 1];
+       fresh.history.push({
+         attempt: fresh.attempts,
+         outcome: 'retry',
+@@ -83,15 +89,18 @@ export class Worker {
+     } else {
+       // Permanent failure. INCOMPLETE: this ends in FAILED and never reaches a
+       // dead-letter state with a final summary.
+-      fresh.state = JOB_STATES.FAILED;
++      const exhausted = classification.retryable;
++      fresh.state = exhausted ? JOB_STATES.DEAD_LETTER : JOB_STATES.FAILED;
+       fresh.nextAttemptAt = null;
+       fresh.result = { status: response ? response.status : null };
+-      fresh.history.push({
++      const summary = {
+         attempt: fresh.attempts,
+-        outcome: 'failed',
++        outcome: exhausted ? 'dead_letter' : 'failed',
+         status: response ? response.status : null,
+-        error: error ? error.stack : null,
+-      });
++        error: error ? error.message : null,
++      };
++      fresh.history.push(summary);
++      if (exhausted) fresh.deadLetter = { status: summary.status, error: summary.error };
+     }
+ 
+     this.store.putJob(fresh);

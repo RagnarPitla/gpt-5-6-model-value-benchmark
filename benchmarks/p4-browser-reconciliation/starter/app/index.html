@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Refund Reconciliation Console</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body data-theme="light">
+  <header class="app-header">
+    <h1 id="app-title">Refund Reconciliation Console</h1>
+    <p class="tagline" id="app-tagline">Review and finalize customer refund requests.</p>
+  </header>
+
+  <main class="layout">
+    <section class="queue" aria-label="Refund case queue">
+      <div class="queue-toolbar">
+        <label class="search-label" for="case-search">Search cases by ID</label>
+        <input id="case-search" type="search" aria-label="Search cases by ID"
+               placeholder="e.g. CASE-1001" autocomplete="off" />
+      </div>
+      <div id="case-list" class="case-list" role="list" aria-label="Case list"
+           tabindex="0"></div>
+    </section>
+
+    <section id="detail-region" class="detail" aria-label="Case details" aria-live="polite">
+      <p class="detail-empty" id="detail-empty">Select a case to review its details.</p>
+    </section>
+  </main>
+
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+  <div id="dialog-root"></div>
+
+  <script src="/app.js" defer></script>
+</body>
+</html>

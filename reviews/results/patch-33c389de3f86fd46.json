@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-33c389de3f86fd46",
+  "findings": [
+    {
+      "description": "Empty directory `p` at workspace root is an unexplained leftover \u2014 harmless but slightly untidy",
+      "evidence": "workspace root listing shows `p/` directory with no contents",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "A complete, professional replacement of the brittle starter. Every original TODO is addressed: all input cases are iterated, approve/reject is derived from visible UI amounts (via `parseMoneyToCents` and `decideFromAmounts`), reruns are idempotent with a consistency check, virtualized/reordered rows are handled via the search box (not position), narrow-layout overflow menu is handled in `chooseAction`, all waits are semantic (no `waitForTimeout`), and all required artifacts (screenshot, trace.zip, results.json) are produced on both success and failure paths. Locator strategy aligns exactly with the stable accessible surface documented in `app.js`. Policy lint should pass cleanly. The audit log and results.json in the patch confirm a successful end-to-end run with the correct decisions for all three fixture cases.",
+  "would_ship": "yes"
+}

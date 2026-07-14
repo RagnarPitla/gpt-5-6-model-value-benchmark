@@ -1,0 +1,17 @@
+All behaviors verified: negative-zero avoided (`0.00`), validation errors exit 2, malformed rows rejected. Tests pass.
+
+## Summary
+
+Implemented the `report` feature in Ledger Lens:
+
+- **`models.py`**: `Transaction` now uses `date` and `Decimal` types.
+- **`parser.py`**: Strict UTF-8 CSV parsing with a `ParseError` for invalid/blank dates, blank required fields, non-finite/invalid amounts, missing columns, and malformed rows.
+- **`report.py`**: Exact `Decimal` arithmetic, `ROUND_HALF_EVEN` two-place rounding, negative-zero normalization, category filtering, inclusive date range, and `text`/`json` renderers. JSON emits `record_count`, `total`, `categories` with two-decimal string values, sorted by category name.
+- **`cli.py`**: Added repeatable `--category`, `--from`, `--to`, `--format`; parse failures print to stderr and exit `2`.
+- **README.md**: Documented new usage and flags.
+
+Clean-file behavior preserved (`Total spend: $61.55`). Tests, fixtures, deps, and command names unchanged.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 6/6 OK
+- Focused CLI checks for negative-zero, blank fields, non-finite amounts, malformed rows, and clean text output.

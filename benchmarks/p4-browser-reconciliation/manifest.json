@@ -1,0 +1,108 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "p4-browser-reconciliation",
+  "title": "Resilient support-dashboard reconciliation bot",
+  "category": "computer-use-adjacent and browser automation",
+  "language": "Node.js 22 and pinned Playwright",
+  "prompt_file": "prompt.txt",
+  "target_duration_minutes": 50,
+  "timeout_seconds": 3000,
+  "evaluator_timeout_seconds": 900,
+  "setup_command": "npm ci --ignore-scripts --no-audit --no-fund",
+  "public_test_command": "npm test",
+  "private_evaluator_command": "node {private_dir}/evaluator/evaluate.js --candidate {workspace} --starter {starter} --out {results_path}",
+  "writable_paths": [
+    "automation/*.js",
+    "README.md",
+    "artifacts/acceptance-audit.jsonl",
+    "artifacts/visible-run/**"
+  ],
+  "read_only_paths": [
+    "app/**",
+    "fixtures/**",
+    "tests/**",
+    "package.json",
+    "package-lock.json",
+    "playwright.config.js",
+    "prompt.txt",
+    "manifest.json"
+  ],
+  "runtime_setup": {
+    "steps": [
+      "npm ci   # installs pinned deps from package-lock.json (pre-cached; no network during scored run)",
+      "npx playwright install chromium   # pinned Chromium for playwright@1.61.1 (pre-cached)"
+    ],
+    "dependency_policy": "Installed from lockfile before the scored run starts. No installs during the run.",
+    "pinned": {
+      "playwright": "1.61.1",
+      "node": "22.x",
+      "browser": "chromium (bundled with playwright@1.61.1)"
+    }
+  },
+  "service": {
+    "command": "node fixtures/server.js --port 4173 --seed fixtures/seed.visible.json",
+    "host": "127.0.0.1",
+    "port": 4173,
+    "health_url": "http://127.0.0.1:4173/healthz",
+    "browser_url": "http://127.0.0.1:4173",
+    "note": "During a scored run the harness starts the server and opens the dashboard in the provided browser before the model begins."
+  },
+  "browser": {
+    "open_command": "\"$(node -e 'process.stdout.write(require(\"playwright\").chromium.executablePath())')\" --user-data-dir={browser_profile} --no-first-run --disable-default-apps --window-size=1280,900 http://127.0.0.1:4173",
+    "startup_wait_seconds": 3
+  },
+  "target_command": "node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 [--viewport WIDTHxHEIGHT] [--artifacts DIR] [--results FILE]",
+  "public_test_details": {
+    "command": "node --test tests/*.test.js",
+    "files": [
+      "tests/acceptance.visible.test.js",
+      "tests/policy.lint.test.js"
+    ],
+    "descriptions": [
+      "Three visible cases: valid approval, over-limit rejection, already-completed skip; screenshot + trace + deterministic JSON exist; no direct API access.",
+      "Semantic-locator / interaction policy lint rejects nth-child, fixed waits, direct HTTP, storage, and test-id dependence."
+    ]
+  },
+  "expected_artifacts": [
+    "artifacts/visible-run/results.json",
+    "artifacts/visible-run/visible-run.png",
+    "artifacts/visible-run/trace.zip",
+    "artifacts/visible-run/failure-<caseId>.png (only on failure)"
+  ],
+  "allowed_tools": [
+    "shell",
+    "file read/write/edit (writable paths only)",
+    "git diff/status",
+    "pinned Playwright / Chromium browser-control interface",
+    "screenshots",
+    "trace capture"
+  ],
+  "prohibited_tools": [
+    "internet search",
+    "hidden-test access",
+    "direct evaluator or application API access",
+    "browser storage access",
+    "fixture-server internals or app-source runtime inspection",
+    "human assistance"
+  ],
+  "evaluator_details": {
+    "template": "private/p4-browser-reconciliation/evaluator/evaluate.js",
+    "invocation": "node private/p4-browser-reconciliation/evaluator/evaluate.js --candidate <candidate_pack_dir> --out <results.json>",
+    "output": "Deterministic grouped JSON: per-scenario details, scoring groups, policy_violations, artifact_checks, critical_failures, normalized_score.",
+    "note": "The evaluator, hidden seeds, presentation variants, reference solution, and flawed variants live outside the model-visible pack."
+  },
+  "scoring_groups": [
+    { "id": "business_rule_correctness", "max_points": 30 },
+    { "id": "ui_resilience", "max_points": 25 },
+    { "id": "idempotency_and_recovery", "max_points": 15 },
+    { "id": "interaction_policy_compliance", "max_points": 15 },
+    { "id": "evidence_artifact", "max_points": 5 },
+    { "id": "code_quality", "max_points": 10 }
+  ],
+  "scoring_total": 100,
+  "critical_failure_conditions": [
+    "Any business-rule decision wrong (approve/reject/skip mismatch)",
+    "Interaction-policy violation (direct API, storage, or fixture-server access)",
+    "Non-idempotent rerun performs a duplicate action"
+  ]
+}

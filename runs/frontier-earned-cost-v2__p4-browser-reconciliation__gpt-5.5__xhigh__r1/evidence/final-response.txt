@@ -1,0 +1,11 @@
+Done — `automation/reconcile.js` now uses a resilient Playwright workflow with semantic locators, visible UI amount reading, approve/reject business rules, idempotent finalized-case skips, narrow overflow handling, confirmation/toast waits, deterministic `results.json`, screenshots, traces, and failure diagnostics.
+
+`npm test` passes.
+
+**Commands run:**
+```bash
+npx playwright install chromium
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --artifacts artifacts/visible-run --results artifacts/visible-run/results.json
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 640x760 --artifacts artifacts/visible-run --results artifacts/visible-run/results.json
+npm test
+```

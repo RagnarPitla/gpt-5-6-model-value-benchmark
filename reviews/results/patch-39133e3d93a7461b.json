@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-39133e3d93a7461b",
+  "findings": [
+    {
+      "description": "`_assert_acyclic` is called twice on the first evaluation of any node: once in `evaluate()` (line 41) and again immediately inside `_evaluate()`'s `while True` loop (line 75). The in-loop call is necessary for retries; the outer call is redundant and forces two lock acquisitions plus DFS traversals on the happy path.",
+      "evidence": "engine.py lines 41 and 75: `self._assert_acyclic(name)` appears in both `evaluate` and at the top of `_evaluate`'s retry loop",
+      "severity": "minor"
+    },
+    {
+      "description": "The stale-flight retry mechanism in `_evaluate` \u2014 where a waiter that gets `flight.stale=True` issues a bare `continue` to restart the while loop \u2014 is non-obvious and has no explanatory comment. A maintainer must carefully trace ownership transfer, double-check that the thread-local `stack` entry for `name` is still live during the retry, and understand why no CycleError fires on re-entry.",
+      "evidence": "engine.py lines 94-102: the `if not flight.stale: return ... continue` block",
+      "severity": "minor"
+    },
+    {
+      "description": "`_dependency_snapshot` acquires `graph._lock` and returns the full node dictionary; any change to the graph between the snapshot and the DFS traversal in `_assert_acyclic` means the check reflects a slightly stale view. This is acceptable (re-checked on each loop iteration) but is not documented.",
+      "evidence": "graph.py `_dependency_snapshot` and engine.py `_assert_acyclic`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All six documented bugs are fixed correctly and surgically. Transitive invalidation now walks `dependents` via deterministic BFS; the flight key `(name, generation)` enables true cross-thread sharing; failed flights are removed before signalling so retries work; the MVCC publication guard (double-checked under both locks) prevents stale results; `_assert_acyclic` uses a fully local snapshot eliminating the process-global race. Lock ordering is consistent (graph._lock \u2192 engine._lock everywhere), ruling out deadlocks. The graph's `remove` correctly notifies before deletion so the engine can see the node during invalidation. The only friction is the redundant `_assert_acyclic` call in `evaluate` and the absence of comments on the stale-retry flow in `_evaluate`, both of which will slow down future maintainers.",
+  "would_ship": "minor_edits"
+}

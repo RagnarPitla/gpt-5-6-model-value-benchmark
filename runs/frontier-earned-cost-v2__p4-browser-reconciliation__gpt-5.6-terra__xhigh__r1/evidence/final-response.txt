@@ -1,0 +1,3 @@
+Implemented resilient UI-only reconciliation in `automation/reconcile.js`: semantic locators, ID search, responsive overflow actions, visible amount policy, dialog/toast/status verification, idempotent skips, deterministic results, and failure diagnostics. Required artifacts are in `artifacts/visible-run`.
+
+**Commands run:** `npx playwright install chromium`; `node --test tests/policy.lint.test.js`; `npm test`.

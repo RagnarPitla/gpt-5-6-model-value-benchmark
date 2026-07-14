@@ -1,0 +1,8 @@
+{
+  "url": "http://localhost:9/webhooks/orders",
+  "type": "order.created",
+  "data": {
+    "orderId": "A-1001",
+    "amount": 4200
+  }
+}

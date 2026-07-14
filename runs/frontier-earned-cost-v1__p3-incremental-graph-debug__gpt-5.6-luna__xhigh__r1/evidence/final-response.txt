@@ -1,0 +1,10 @@
+Repaired the incremental graph engine without changing the public API, tests, fixtures, dependencies, or `DESIGN.md`.
+
+**Root causes fixed:** incorrect reverse invalidation, thread-scoped flights, cached failures, global cycle state, and unsafe stale-result publication. Added deterministic BFS invalidation, shared versioned flights with retry/error handling, ordered cycle detection, and graph/engine synchronization around publication.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Deterministic focused concurrency/mutation checks
+- `git diff --check`
+
+All 23 visible tests pass.

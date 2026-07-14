@@ -1,0 +1,101 @@
+{
+  "analysis_included": true,
+  "artifacts": {
+    "diff": "evidence/final.diff",
+    "evaluation": "evidence/evaluation.json",
+    "final_response": "evidence/final-response.txt",
+    "otel": "evidence/otel.jsonl",
+    "policy_audit": "evidence/policy-audit.json",
+    "public_test": "evidence/public-test.json",
+    "source_archive": "evidence/source.tar.gz",
+    "transcript": "evidence/transcript.jsonl"
+  },
+  "campaign_id": "frontier-earned-cost-v2",
+  "cell_id": "frontier-earned-cost-v2__p1-ledger-lens__claude-opus-4.8__medium__r2",
+  "changed_paths": [
+    "README.md",
+    "src/ledger_lens/cli.py",
+    "src/ledger_lens/models.py",
+    "src/ledger_lens/parser.py",
+    "src/ledger_lens/report.py"
+  ],
+  "copilot_exit_code": 0,
+  "evaluation_summary": {
+    "critical_failures": [
+      "hidden.bom_crlf_utf8_quoted_no_newline",
+      "hidden.exponent_overflow",
+      "hidden.missing_column",
+      "hidden.extra_row_column",
+      "hidden.malformed_quote"
+    ],
+    "failed": 14,
+    "passed": 27,
+    "score": 74.75
+  },
+  "hashes": {
+    "harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+    "manifest_sha256": "d4f951adb2357fc4100bc2af656ef9e20dc32165e104fdb4273505d83d53b873",
+    "prompt_sha256": "a127a95592187cf61f730c3ccea4ee960ca893b10192473c6c7e3d9adae36ee7",
+    "starter_sha256": "319cda368d4aa5ba0d5356b406a4f3bccf201ae75956f24333304a862b2b7c1c"
+  },
+  "model": "claude-opus-4.8",
+  "observed_efforts": [
+    "medium"
+  ],
+  "policy_audit": {
+    "forbidden_changes": [],
+    "passed": true
+  },
+  "project_id": "p1-ledger-lens",
+  "public_test": {
+    "command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+    "duration_ms": 512,
+    "exit_code": 0,
+    "output": "public-test.log",
+    "timed_out": false
+  },
+  "replicate": 2,
+  "requested_effort": "medium",
+  "run_id": "frontier-earned-cost-v2__p1-ledger-lens__claude-opus-4.8__medium__r2",
+  "schema_version": "1.0.0",
+  "session_id": "10aced81-ff30-4e09-b812-81d1e114ecd0",
+  "setup": {
+    "command": "python3 -m compileall -q src",
+    "duration_ms": 195,
+    "exit_code": 0,
+    "output": "setup.log",
+    "timed_out": false
+  },
+  "status": "completed",
+  "telemetry": {
+    "cache_creation_input_tokens": 27497,
+    "cache_read_input_tokens": 314954,
+    "chat_spans": 18,
+    "cli_session_duration_ms": 192199,
+    "cli_total_api_duration_ms": 188384,
+    "copilot_cost_signal": 270.0,
+    "effort_match": true,
+    "estimated_cost_assumption": "Each chat span is priced from its observed regular, cache-read, cache-creation, and output token classes using the frozen GitHub rates and per-request context tier. Missing cache classes are treated as regular input. Cost is omitted when the observed response model differs from the requested model.",
+    "estimated_token_cost_usd": 0.70979825,
+    "input_tokens": 344564,
+    "model_api_duration_ms": 188384.0,
+    "model_match": true,
+    "otel_cli_duration_delta_ms": 0.0,
+    "output_tokens": 14796,
+    "requested_models": [
+      "claude-opus-4.8"
+    ],
+    "response_models": [
+      "claude-opus-4.8"
+    ],
+    "time_to_first_chunk_seconds": null,
+    "tool_calls": 30,
+    "tool_failures": 3
+  },
+  "termination_reason": "agent completed",
+  "timestamps": {
+    "ended_at": "2026-07-13T08:38:29.808887+00:00",
+    "started_at": "2026-07-13T08:35:11.382907+00:00",
+    "wall_duration_ms": 198426
+  }
+}

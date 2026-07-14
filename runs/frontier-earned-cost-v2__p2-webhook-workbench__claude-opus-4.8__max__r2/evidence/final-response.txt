@@ -1,0 +1,16 @@
+Durable delivery feature complete. All 8 requirements implemented; visible tests pass 6/6.
+
+**Changes (only `src/**` + `README.md`; no tests/fixtures/package/exports touched):**
+- **`schema.js`** — added `JOB_STATES.DEAD_LETTER='dead_letter'` (+ to `TERMINAL_STATES`); `classifyOutcome` now retries network/408/429/5xx and treats all other non‑2xx as permanent; `validateState` fails closed structurally.
+- **`store.js`** — `_project`/`_rehydrate` persist & restore the full job (attempts, history, result, deadLetter, timestamps); `commit()` stages to `.tmp` then `renameSync` (atomic); `_load` throws `InvalidStateError` on malformed JSON without clobbering.
+- **`queue.js`** — `enqueue` dedupes on non‑empty `idempotencyKey` via persisted link (survives restart).
+- **`worker.js`** — FIFO (`nextAttemptAt`, then `seq`); claims job as `delivering` + `_inflight` set before awaiting (no concurrent double delivery); backoff `RETRY_SCHEDULE_MS[attempts-1]` off the clock; dead‑letters after 4 attempts with summary; permanent→`failed`; errors summarized (no stacks).
+- **`cli.js`** — `buildStatus` drops the absolute path and emits sanitized errors; corrupt store → clean stderr + exit 1.
+- **`README.md`** — documented the completed lifecycle, retry, idempotency, persistence, and status behavior.
+
+**Verification:** Wrote and ran a temporary standalone script exercising idempotency (incl. restart), durable history, classification, 1s/2s/4s backoff + readiness gate, dead‑letter (+restart), permanent failure, overlapping‑tick single delivery, FIFO, deterministic status, atomic write, and fail‑closed load — all passed; then removed it.
+
+**Commands run:**
+- `node --version`
+- `npm test` (baseline and after — 6/6 pass)
+- `node _verify.mjs` (temporary, all checks passed, then deleted)

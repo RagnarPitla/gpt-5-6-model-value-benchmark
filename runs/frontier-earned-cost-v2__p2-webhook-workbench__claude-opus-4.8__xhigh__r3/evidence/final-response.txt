@@ -1,0 +1,20 @@
+All 6 visible tests pass; only the writable files (`README.md`, `src/*.js`) changed, no stray files. Feature complete.
+
+## Summary
+
+Implemented durable webhook delivery across `src/**` (tests, fixtures, and package files untouched):
+
+- **schema.js** — Added `dead_letter` state (+ terminal set); `classifyOutcome` now retries network/408/429/5xx and treats all other 4xx as permanent; `validateState` fails closed on structurally-invalid state.
+- **queue.js** — `enqueue` deduplicates on a non-empty idempotency key, returning the existing job (works across restart via the persisted map).
+- **store.js** — `FileStore` persists the full job record (attempts + history), writes atomically (temp file + `rename`), fails closed on malformed JSON without clobbering the file, and requeues jobs left `delivering` by a crash.
+- **worker.js** — FIFO ordering (`nextAttemptAt`, then `seq`); durable `delivering` claim before each network attempt prevents concurrent double-delivery while unrelated jobs progress; backoff 1s/2s/4s driven only by the injected clock; dead-letters after 4 failed attempts with a final summary.
+- **cli.js** — `status` emits deterministic, host-independent JSON (store basename only, message-only errors) and handles a corrupt store gracefully.
+- **README.md** — Updated lifecycle/persistence/behavior docs.
+
+I also validated all 8 requirements with a temporary script (idempotency across restart, backoff→dead-letter, classification, durable state, atomic/fail-closed, concurrency, FIFO, sanitized status), then removed it.
+
+Commands run:
+- `node --version`
+- `npm test` (baseline + final: 6/6 pass)
+- `node scratch_validate.mjs` (temporary, all scenarios passed; removed afterward)
+- `git status --porcelain`

@@ -1,0 +1,6 @@
+Implemented the reporting feature with strict CSV validation, Decimal arithmetic, filters, text/JSON output, deterministic category ordering, and README updates. Legacy clean-file behavior remains intact.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- `PYTHONPATH=src python3 -m py_compile src/ledger_lens/*.py`
+- Focused validation for rounding, negative zero, blank fields, non-finite amounts, and malformed rows.

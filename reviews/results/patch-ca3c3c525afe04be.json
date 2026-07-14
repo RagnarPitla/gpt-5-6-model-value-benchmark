@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-ca3c3c525afe04be",
+  "findings": [
+    {
+      "description": "graph.remove calls _notify(name) inside the with self._lock: block, so listeners run while the graph lock is held. register and replace call _notify outside their locks. The inconsistency is safe (RLock is reentrant; engine code never nests engine_lock inside graph_lock), but it is a subtle maintenance hazard: any future listener that acquires a non-reentrant lock could deadlock.",
+      "evidence": "graph.py remove: self._notify(name) placed before del self._nodes[name] but still inside the with self._lock: context; contrast with register and replace where _notify is the last statement after the with block",
+      "severity": "minor"
+    },
+    {
+      "description": "_evaluate_generation uses None as an implicit 'retry needed' sentinel and _evaluate relies on a while True loop to consume it. The protocol is correct but undocumented; a future contributor could mistake None for a computed None value or misunderstand the retry contract.",
+      "evidence": "engine.py _evaluate: while True: result = self._evaluate_generation(name); if result is not None: return result and _evaluate_generation returning None in the stale branch",
+      "severity": "minor"
+    },
+    {
+      "description": "flight.done.wait() is an unbounded wait. Although BaseException is caught so the done event is always set on any code path, a hard OS kill of the owner thread while a flight is registered would leave waiters blocked forever. No timeout is provided.",
+      "evidence": "engine.py _evaluate_generation: flight.done.wait() with no timeout argument, non-owner path",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All six annotated bugs are correctly diagnosed and repaired: transitive invalidation now walks reverse dependents via BFS; flight keys use (name, generation) so concurrent callers share a computation; stale results are detected by re-checking the generation under the lock after computation and retried; failed flights are evicted so exceptions are retried on the next call; the cycle check is a correct per-invocation DFS with a stable path; and graph.remove notifies listeners before deleting the node so dependents() still resolves. Synchronization is narrow and correct\u2014engine lock is never held across graph calls, so there is no deadlock risk. The three findings are all minor style or theoretical-edge-case issues that do not affect correctness for the specified scenarios.",
+  "would_ship": "minor_edits"
+}

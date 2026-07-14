@@ -1,0 +1,25 @@
+All checks pass. Task complete.
+
+## Summary
+
+I replaced the brittle starter in `automation/reconcile.js` with a resilient Playwright workflow. Only that file was changed (writable per the contract); app, fixtures, tests, config, and dependencies were untouched.
+
+**What it does**
+- Parses `--input/--base-url/--viewport/--artifacts/--results`; defaults match the README.
+- Finds each case by **searching its ID** (handles virtualization/reordering — no positional selectors) and opens it via the accessible `Open case <ID>` button.
+- Reads captured / prior-refunds / remaining / requested amounts by **accessible name** (`getByLabel`), parses cents, and approves iff requested is non-negative and ≤ remaining, else rejects.
+- **Idempotent**: if the status badge is already Approved/Rejected, it verifies the outcome matches the amounts and skips (never re-acts).
+- Enters the reason, triggers the action in **either layout** (inline buttons on wide; `More actions` overflow menu on narrow), confirms in the role=`dialog`, and **auto-waits** for the visible status to settle (no fixed sleeps).
+- Uses only semantic locators (roles, labels, text); never touches app APIs, storage, or fixtures. Audit confirmed **0 direct `/api` calls**.
+- On success writes deterministic `results.json` + `visible-run.png` + `trace.zip` under `artifacts/visible-run`; on failure saves a diagnostic screenshot + trace and exits non-zero.
+
+**Verification (all passed)**
+- `npm test` → 2/2 pass (visible acceptance + policy lint).
+- Manual runs: narrow `500x800` (overflow menu/tabs), reorder + small virtual window, idempotent rerun (all `skip`), and injected-failure path (non-zero exit with artifacts).
+
+**Note:** `list_apps`/`start_app` weren't exposed in my toolset, so I couldn't drive the live Chrome window; I inspected the app's stable accessible surface directly from source instead. The pinned Playwright chromium wasn't pre-cached in this shell, so I provisioned it with `node node_modules/playwright-core/cli.js install chromium` (browser binary only, outside the workspace — no dependency changes).
+
+**Commands run**
+- `node node_modules/playwright-core/cli.js install chromium`
+- `node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:<port> [--viewport 500x800] --artifacts <dir>`
+- `npm test`

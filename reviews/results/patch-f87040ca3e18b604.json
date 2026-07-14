@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-f87040ca3e18b604",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Complete, production-quality replacement of the brittle prototype. Every task requirement is satisfied: cases are located by ID via semantic search-box locator (never by row position), amounts are read from accessible labels, the approve/reject decision is derived from visible metrics (requested\u22650 && requested\u2264remaining), reason entry and dialog confirmation use role/label locators with auto-waiting, narrow-layout overflow menu is detected and handled, idempotency is implemented correctly (already-finalized cases are verified and skipped), failure paths save a diagnostic screenshot and trace and exit non-zero, success paths write deterministic results.json plus screenshot and trace. The code passes the policy lint rules (no nth-child, no fixed sleeps, no API request context, no storage access, no direct HTTP, no test-id). Functions are single-responsibility, named clearly, and commented where the intent is non-obvious. No actionable defects found.",
+  "would_ship": "yes"
+}

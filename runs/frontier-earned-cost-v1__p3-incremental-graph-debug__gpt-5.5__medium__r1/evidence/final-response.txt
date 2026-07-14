@@ -1,0 +1,10 @@
+All visible tests pass.
+
+**Root cause:** engine invalidation walked dependencies instead of reverse dependents, in-flight work was keyed by thread, failed flights stayed registered, cycle checking used a process-global unordered set, and completed computations were published without validating current node/dependency versions.
+
+**Changes made:** repaired `engine.py` with deterministic reverse BFS invalidation, per-node-version shared flights, retryable exceptions, stable local cycle paths, dependency-version cache validation, and obsolete-result discard/retry. Updated `graph.py` mutation notifications to run while the graph mutation lock is held so engine invalidation is synchronized with graph changes.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- focused deterministic `PYTHONPATH=src python3 - <<'PY' ...` checks for `None` caching, in-flight mutation retry, removal, and same-node concurrency
+- `python3 -m py_compile src/incremental_graph/*.py`

@@ -1,0 +1,3 @@
+Implemented durable idempotency, atomic persistence, retry/dead-letter policy, FIFO concurrent delivery protection, and deterministic CLI status output.
+
+**Commands:** `npm test` (6/6 passed), `node --check src/*.js`, `node src/cli.js status --store <temporary-path>`, plus focused inline durability/concurrency checks.

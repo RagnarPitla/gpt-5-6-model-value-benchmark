@@ -1,0 +1,260 @@
+{
+  "schema_version": "1.0.0",
+  "as_of": "2026-07-12",
+  "principle": "Provider claims are source material, not benchmark results.",
+  "copilot_cli": {
+    "version": "1.0.71-0",
+    "model_flag": "--model",
+    "effort_flag": "--effort or --reasoning-effort",
+    "accepted_cli_values": [
+      "none",
+      "minimal",
+      "low",
+      "medium",
+      "high",
+      "xhigh",
+      "max"
+    ],
+    "campaign_policy": "Use provider-supported effort levels where documented. Treat accepted but undocumented mappings as exploratory and label them clearly.",
+    "evidence": "Local `copilot --help` output and clean non-interactive probes on 2026-07-12.",
+    "capability_probes": [
+      {
+        "model": "gpt-5.6-sol",
+        "requested_effort": "minimal",
+        "observed_effort": "minimal",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.6-sol",
+        "requested_effort": "max",
+        "observed_effort": "max",
+        "exit_code": 0
+      },
+      {
+        "model": "claude-opus-4.8",
+        "requested_effort": "low",
+        "observed_effort": "low",
+        "exit_code": 0
+      },
+      {
+        "model": "claude-opus-4.8",
+        "requested_effort": "max",
+        "observed_effort": "max",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.5",
+        "requested_effort": "medium",
+        "observed_effort": "medium",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.5",
+        "requested_effort": "xhigh",
+        "observed_effort": "xhigh",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.6-terra",
+        "requested_effort": "medium",
+        "observed_effort": "medium",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.6-terra",
+        "requested_effort": "xhigh",
+        "observed_effort": "xhigh",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "requested_effort": "medium",
+        "observed_effort": "medium",
+        "exit_code": 0
+      },
+      {
+        "model": "gpt-5.6-luna",
+        "requested_effort": "xhigh",
+        "observed_effort": "xhigh",
+        "exit_code": 0
+      }
+    ]
+  },
+  "models": {
+    "gpt-5.6-sol": {
+      "provider": "OpenAI",
+      "positioning": "Flagship GPT-5.6 tier for complex reasoning, large codebases, and long-running agentic work.",
+      "provider_effort_notes": [
+        "OpenAI documents medium, xhigh, max, and ultra in ChatGPT Work and Codex.",
+        "Copilot CLI exposes a generic minimal-through-max effort control.",
+        "Ultra is not exposed by the tested Copilot CLI and is outside this campaign."
+      ],
+      "github_copilot_pricing_per_million_tokens": {
+        "default_input_usd": 5.0,
+        "default_cached_input_usd": 0.5,
+        "default_output_usd": 30.0,
+        "long_context_input_usd": 10.0,
+        "long_context_cached_input_usd": 1.0,
+        "long_context_output_usd": 45.0
+      },
+      "github_copilot_default_context_threshold": "272K input tokens",
+      "provider_claims": [
+        "OpenAI calls Sol its new flagship and its best coding model yet.",
+        "OpenAI reports stronger computer use and design judgment.",
+        "OpenAI reports a score of 80 on Artificial Analysis Coding Agent Index at max reasoning."
+      ]
+    },
+    "gpt-5.6-terra": {
+      "provider": "OpenAI",
+      "positioning": "Balanced GPT-5.6 tier for everyday interactive and agentic coding.",
+      "github_copilot_pricing_per_million_tokens": {
+        "default_input_usd": 2.5,
+        "default_cached_input_usd": 0.25,
+        "default_output_usd": 15.0,
+        "long_context_input_usd": 5.0,
+        "long_context_cached_input_usd": 0.5,
+        "long_context_output_usd": 22.5
+      },
+      "github_copilot_default_context_threshold": "272K input tokens",
+      "provider_claims": [
+        "OpenAI positions Terra as a lower-cost model competitive with GPT-5.5.",
+        "GitHub calls Terra the balanced default."
+      ]
+    },
+    "gpt-5.6-luna": {
+      "provider": "OpenAI",
+      "positioning": "Fastest and lowest-cost GPT-5.6 tier for smaller tasks.",
+      "github_copilot_pricing_per_million_tokens": {
+        "default_input_usd": 1.0,
+        "default_cached_input_usd": 0.1,
+        "default_output_usd": 6.0,
+        "long_context_input_usd": 2.0,
+        "long_context_cached_input_usd": 0.2,
+        "long_context_output_usd": 9.0
+      },
+      "github_copilot_default_context_threshold": "200K input tokens",
+      "provider_claims": [
+        "OpenAI reports Luna outperforming Opus 4.8 on its cited coding-agent index.",
+        "OpenAI reports Luna nearly matching GPT-5.5 peak computer-use performance at lower estimated cost."
+      ]
+    },
+    "gpt-5.5": {
+      "provider": "OpenAI",
+      "positioning": "Prior-generation powerful baseline for coding, research, and tool-heavy work.",
+      "github_copilot_pricing_per_million_tokens": {
+        "default_input_usd": 5.0,
+        "default_cached_input_usd": 0.5,
+        "default_output_usd": 30.0,
+        "long_context_input_usd": 10.0,
+        "long_context_cached_input_usd": 1.0,
+        "long_context_output_usd": 45.0
+      },
+      "github_copilot_default_context_threshold": "272K input tokens"
+    },
+    "claude-opus-4.8": {
+      "provider": "Anthropic",
+      "positioning": "Complex agentic coding and enterprise work.",
+      "documented_efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "default_effort": "high",
+      "context_window_tokens": 1000000,
+      "max_output_tokens": 128000,
+      "thinking_mode": "Adaptive thinking; no manual extended-thinking budget.",
+      "github_copilot_pricing_per_million_tokens": {
+        "input_usd": 5.0,
+        "cached_input_usd": 0.5,
+        "cache_write_usd": 6.25,
+        "output_usd": 25.0
+      },
+      "provider_guidance": [
+        "Anthropic recommends xhigh as a starting point for coding and long-running agentic work.",
+        "Anthropic says max should be reserved for the deepest tasks and can overthink less sensitive work."
+      ]
+    }
+  },
+  "short_quote_ledger": [
+    {
+      "source_id": "openai-gpt-5-6-ga",
+      "quote": "Sol, alongside Terra, a balanced model for everyday work, and Luna, our most cost-efficient model.",
+      "claim": "GPT-5.6 family positioning"
+    },
+    {
+      "source_id": "openai-gpt-5-6-ga",
+      "quote": "max gives GPT-5.6 even more time than xhigh to reason and explore alternatives",
+      "claim": "OpenAI effort positioning"
+    },
+    {
+      "source_id": "github-gpt-5-6-copilot",
+      "quote": "GPT-5.6 Terra: The balanced default.",
+      "claim": "GitHub Copilot positioning"
+    },
+    {
+      "source_id": "anthropic-opus-4-8",
+      "quote": "Claude Opus 4.8 is built for complex agentic coding and enterprise work.",
+      "claim": "Anthropic positioning"
+    },
+    {
+      "source_id": "anthropic-effort",
+      "quote": "Reserve for genuinely frontier problems.",
+      "claim": "Anthropic max-effort guidance"
+    }
+  ],
+  "sources": [
+    {
+      "id": "openai-gpt-5-6-preview",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/previewing-gpt-5-6-sol/"
+    },
+    {
+      "id": "openai-gpt-5-6-ga",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/gpt-5-6/"
+    },
+    {
+      "id": "github-gpt-5-6-copilot",
+      "publisher": "GitHub",
+      "url": "https://github.blog/changelog/2026-07-09-openais-gpt-5-6-sol-terra-and-luna-are-now-available-in-github-copilot/"
+    },
+    {
+      "id": "github-supported-models",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/copilot/reference/ai-models/supported-models"
+    },
+    {
+      "id": "github-model-pricing",
+      "publisher": "GitHub",
+      "url": "https://docs.github.com/en/copilot/reference/copilot-billing/models-and-pricing"
+    },
+    {
+      "id": "anthropic-opus-4-8",
+      "publisher": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/about-claude/models/whats-new-claude-4-8"
+    },
+    {
+      "id": "anthropic-models-overview",
+      "publisher": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/about-claude/models/overview"
+    },
+    {
+      "id": "anthropic-effort",
+      "publisher": "Anthropic",
+      "url": "https://platform.claude.com/docs/en/build-with-claude/effort"
+    },
+    {
+      "id": "openai-gpt-5-5",
+      "publisher": "OpenAI",
+      "url": "https://openai.com/index/introducing-gpt-5-5/"
+    }
+  ],
+  "limitations": [
+    "Provider benchmark claims have not been independently reproduced by this campaign.",
+    "Copilot may add system context, safety controls, caching, and tool definitions that differ from direct provider APIs.",
+    "Effort labels are behavioral controls, not equal token or compute budgets across providers.",
+    "Model availability, pricing, and behavior can change after the recorded date."
+  ]
+}

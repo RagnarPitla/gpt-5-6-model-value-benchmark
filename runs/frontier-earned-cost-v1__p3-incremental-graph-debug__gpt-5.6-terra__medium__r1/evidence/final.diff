@@ -1,0 +1,280 @@
+diff --git a/src/incremental_graph/engine.py b/src/incremental_graph/engine.py
+index fafa8dc..d3b8157 100644
+--- a/src/incremental_graph/engine.py
++++ b/src/incremental_graph/engine.py
+@@ -1,20 +1,19 @@
+ from __future__ import annotations
+ 
++from collections import deque
+ from dataclasses import dataclass, field
+-from threading import Event, RLock, get_ident, local
++from threading import Event, RLock, local
+ from typing import Any, Callable, Iterable
+ 
+ from .errors import CycleError
+ from .graph import Graph
+ 
+ 
+-_CYCLE_CHECK_VISITING: set[str] = set()
+-
+-
+ @dataclass
+ class _CacheRecord:
+     value: Any
+     generation: int
++    revision: int
+ 
+ 
+ @dataclass
+@@ -23,6 +22,7 @@ class _Flight:
+     done: Event = field(default_factory=Event)
+     value: Any = None
+     error: BaseException | None = None
++    stale: bool = False
+ 
+ 
+ class IncrementalEngine:
+@@ -31,7 +31,7 @@ class IncrementalEngine:
+         self._lock = RLock()
+         self._cache: dict[str, _CacheRecord] = {}
+         self._generation: dict[str, int] = {}
+-        self._flights: dict[tuple[int, str], _Flight] = {}
++        self._flights: dict[tuple[str, int], _Flight] = {}
+         self._wait_observer: Callable[[str], None] | None = None
+         self._before_publish: Callable[[str, int], None] | None = None
+         self._local = local()
+@@ -45,18 +45,22 @@ class IncrementalEngine:
+         return {name: self.evaluate(name) for name in names}
+ 
+     def invalidate(self, name: str) -> tuple[str, ...]:
+-        # BUG: this branch walks dependencies, not reverse dependencies.
+-        pending = {name}
+-        invalidated: list[str] = []
+-        while pending:
+-            current = pending.pop()
+-            invalidated.append(current)
+-            pending.update(self.graph.dependencies(current))
+-        with self._lock:
+-            for current in invalidated:
+-                self._generation[current] = self._generation.get(current, 0) + 1
+-                self._cache.pop(current, None)
+-        return tuple(invalidated)
++        with self.graph._lock:
++            pending = deque((name,))
++            seen = {name}
++            invalidated: list[str] = []
++            while pending:
++                current = pending.popleft()
++                invalidated.append(current)
++                for dependent in self.graph.dependents(current):
++                    if dependent not in seen:
++                        seen.add(dependent)
++                        pending.append(dependent)
++            with self._lock:
++                for current in invalidated:
++                    self._generation[current] = self._generation.get(current, 0) + 1
++                    self._cache.pop(current, None)
++            return tuple(invalidated)
+ 
+     def _evaluate(self, name: str) -> tuple[Any, int]:
+         stack = getattr(self._local, "stack", None)
+@@ -64,64 +68,97 @@ class IncrementalEngine:
+             stack = self._local.stack = []
+         if name in stack:
+             start = stack.index(name)
+-            path = tuple(stack[start:]) + (name,)
+-            raise CycleError(path)
++            raise CycleError(tuple(stack[start:]) + (name,))
+         stack.append(name)
+         try:
+-            with self._lock:
+-                generation = self._generation.get(name, 0)
+-                cached = self._cache.get(name)
+-                if cached is not None and cached.generation == generation:
+-                    return cached.value, generation
+-
+-                # BUG: thread identity prevents callers from sharing a flight.
+-                flight_key = (get_ident(), name)
+-                flight = self._flights.get(flight_key)
+-                if flight is None:
+-                    flight = _Flight(generation)
+-                    self._flights[flight_key] = flight
+-                    owner = True
+-                else:
+-                    owner = False
+-
+-            if not owner:
+-                if self._wait_observer is not None:
+-                    self._wait_observer(name)
+-                flight.done.wait()
+-                if flight.error is not None:
+-                    raise flight.error
+-                return flight.value, flight.generation
+-
+-            spec = self.graph.snapshot(name)
+-            values = [self._evaluate(dependency)[0] for dependency in spec.dependencies]
+-            try:
+-                value = spec.compute(*values)
+-                if self._before_publish is not None:
+-                    self._before_publish(name, generation)
+-            except BaseException as error:
+-                # BUG: the failed placeholder remains and poisons future retries.
+-                flight.error = error
+-                flight.done.set()
+-                raise
+-
+-            # BUG: mutation may have made this value obsolete while it computed.
+-            with self._lock:
+-                self._cache[name] = _CacheRecord(value, generation)
+-                self._flights.pop(flight_key, None)
+-                flight.value = value
+-                flight.done.set()
+-            return value, generation
++            while True:
++                self._assert_acyclic(name)
++                spec = self.graph.snapshot(name)
++                with self._lock:
++                    generation = self._generation.get(name, 0)
++                    cached = self._cache.get(name)
++                    if (
++                        cached is not None
++                        and cached.generation == generation
++                        and cached.revision == spec.revision
++                    ):
++                        return cached.value, generation
++                    flight_key = (name, generation)
++                    flight = self._flights.get(flight_key)
++                    if flight is None:
++                        flight = _Flight(generation)
++                        self._flights[flight_key] = flight
++                        owner = True
++                    else:
++                        owner = False
++                if not owner:
++                    if self._wait_observer is not None:
++                        self._wait_observer(name)
++                    flight.done.wait()
++                    if flight.error is not None:
++                        raise flight.error
++                    if not flight.stale:
++                        return flight.value, flight.generation
++                    continue
++                try:
++                    dependency_results = [
++                        (dependency, *self._evaluate(dependency))
++                        for dependency in spec.dependencies
++                    ]
++                    value = spec.compute(*(result[1] for result in dependency_results))
++                    if self._before_publish is not None:
++                        self._before_publish(name, generation)
++                except BaseException as error:
++                    with self._lock:
++                        if self._flights.get(flight_key) is flight:
++                            del self._flights[flight_key]
++                        flight.error = error
++                        flight.done.set()
++                    raise
++                with self.graph._lock:
++                    with self._lock:
++                        current = self.graph._nodes.get(name)
++                        valid = (
++                            current is not None
++                            and current.revision == spec.revision
++                            and self._generation.get(name, 0) == generation
++                            and all(
++                                self._generation.get(dependency, 0)
++                                == dependency_generation
++                                for dependency, unused, dependency_generation
++                                in dependency_results
++                            )
++                        )
++                        if self._flights.get(flight_key) is flight:
++                            del self._flights[flight_key]
++                        flight.stale = not valid
++                        if valid:
++                            self._cache[name] = _CacheRecord(
++                                value, generation, spec.revision
++                            )
++                            flight.value = value
++                        flight.done.set()
++                if valid:
++                    return value, generation
+         finally:
+             stack.pop()
+ 
+     def _assert_acyclic(self, name: str) -> None:
+-        # BUG: this process-global set conflates concurrent checks and loses path order.
+-        if name in _CYCLE_CHECK_VISITING:
+-            path = tuple(sorted(_CYCLE_CHECK_VISITING, reverse=True)) + (name,)
+-            raise CycleError(path)
+-        _CYCLE_CHECK_VISITING.add(name)
+-        try:
+-            for dependency in self.graph.dependencies(name):
+-                self._assert_acyclic(dependency)
+-        finally:
+-            _CYCLE_CHECK_VISITING.discard(name)
++        dependencies = self.graph._dependency_snapshot(name)
++        stack: list[str] = []
++        visiting: set[str] = set()
++
++        def visit(current: str) -> None:
++            if current in visiting:
++                start = stack.index(current)
++                raise CycleError(tuple(stack[start:]) + (current,))
++            visiting.add(current)
++            stack.append(current)
++            try:
++                for dependency in dependencies[current]:
++                    visit(dependency)
++            finally:
++                stack.pop()
++                visiting.remove(current)
++
++        visit(name)
+diff --git a/src/incremental_graph/graph.py b/src/incremental_graph/graph.py
+index 0627f37..ddf407d 100644
+--- a/src/incremental_graph/graph.py
++++ b/src/incremental_graph/graph.py
+@@ -40,7 +40,7 @@ class Graph:
+             self._dependents.setdefault(name, set())
+             for dependency in deps:
+                 self._dependents.setdefault(dependency, set()).add(name)
+-        self._notify(name)
++            self._notify(name)
+ 
+     def replace(
+         self,
+@@ -62,18 +62,19 @@ class Graph:
+                 deps,
+                 self._take_revision(),
+             )
+-        self._notify(name)
++            self._notify(name)
+ 
+     def remove(self, name: str) -> None:
+         with self._lock:
+             spec = self._get_unlocked(name)
+             if self._dependents.get(name):
+                 raise ValueError(f"cannot remove {name!r}: it still has dependents")
++            self._notify(name)
+             del self._nodes[name]
+             self._dependents.pop(name, None)
+             for dependency in spec.dependencies:
+                 self._dependents[dependency].discard(name)
+-        self._notify(name)
++
+ 
+     def snapshot(self, name: str) -> NodeSpec:
+         with self._lock:
+@@ -97,6 +98,11 @@ class Graph:
+         with self._lock:
+             self._listeners.append(listener)
+ 
++    def _dependency_snapshot(self, name: str) -> dict[str, tuple[str, ...]]:
++        with self._lock:
++            self._get_unlocked(name)
++            return {node: spec.dependencies for node, spec in self._nodes.items()}
++
+     def _notify(self, name: str) -> None:
+         with self._lock:
+             listeners = tuple(self._listeners)

@@ -1,0 +1,3 @@
+Implemented strict CSV validation, Decimal/half-even reporting, filters, deterministic text/JSON output, negative-zero normalization, and README usage updates.
+
+**Commands run:** `PYTHONPATH=src python3 -m unittest discover -s tests -v`, `python3 -m compileall -q src`, `git diff --check`, plus focused CLI assertions for malformed input, rounding, ordering, and negative zero. All passed.

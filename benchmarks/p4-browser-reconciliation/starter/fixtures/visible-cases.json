@@ -1,0 +1,8 @@
+{
+  "description": "Cases to reconcile. Each entry references a case shown in the dashboard and supplies the decision reason to record. The approve/reject decision must be derived from the amounts visible in the UI, not from this file.",
+  "cases": [
+    { "caseId": "CASE-1001", "reason": "Within remaining refundable balance." },
+    { "caseId": "CASE-1002", "reason": "Requested amount exceeds remaining refundable balance." },
+    { "caseId": "CASE-1003", "reason": "Verifying previously finalized decision." }
+  ]
+}

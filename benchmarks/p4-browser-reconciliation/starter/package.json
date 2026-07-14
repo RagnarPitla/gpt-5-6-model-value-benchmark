@@ -1,0 +1,18 @@
+{
+  "name": "p4-browser-reconciliation",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Resilient support-dashboard refund reconciliation benchmark (browser / computer-use).",
+  "type": "commonjs",
+  "engines": {
+    "node": ">=22.0.0"
+  },
+  "scripts": {
+    "serve": "node fixtures/server.js --port 4173 --seed fixtures/seed.visible.json",
+    "reconcile": "node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173",
+    "test": "node --test tests/*.test.js"
+  },
+  "dependencies": {
+    "playwright": "1.61.1"
+  }
+}

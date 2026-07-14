@@ -1,0 +1,25 @@
+All 23 tests pass; only `engine.py` changed. Temp files cleaned up.
+
+## Root-cause summary
+
+All failures were localized to `IncrementalEngine` (`src/incremental_graph/engine.py`), which had five defects:
+
+1. **Wrong invalidation direction** — `invalidate` walked *dependencies* instead of reverse-*dependents* and used a `set` (losing order), so transitive reverse-invalidation never happened and BFS order was wrong.
+2. **Per-thread flights** — flights were keyed by `(thread_id, name)`, so concurrent callers each recomputed the same node instead of sharing one computation.
+3. **Poisoned retries** — a failed flight was left in `_flights`, so later calls replayed the cached exception instead of retrying.
+4. **Obsolete publishes** — no generation re-check before publishing; a result computed from a since-invalidated node/dependency became visible.
+5. **Unsafe cycle detection** — `_assert_acyclic` used a process-global set, producing an unstable/sorted path and conflating concurrent checks.
+
+## Changes (`engine.py`)
+
+- `invalidate`: deterministic **BFS over `graph.dependents`** with dedup in registration order; tolerant of removed nodes (via `_reverse_dependents`) for the mutation-listener path.
+- Flights keyed by **`name`** with a stored `generation`; ownership = missing or stale-generation flight, so all concurrent callers of a version share one computation and `_wait_observer` fires for waiters.
+- On compute exception: **drop the flight**, wake waiters, re-raise (no caching → retry).
+- Before publish: **re-read generation**; if it changed, discard the obsolete value, signal waiters via an `obsolete` flag, and **retry** the loop. Transitive invalidation guarantees a dependency change bumps the node's own generation.
+- `_assert_acyclic`: rewritten with local `path`/`visiting`/`checked` sets for a correct, stable, complete cycle path.
+- Engine lock is held only for cache/flight bookkeeping — never during user compute or waits; the two locks are never held simultaneously (deadlock-free, branches stay concurrent). No new deps or sleeps.
+
+## Commands run
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed
+- A temporary `focused_checks.py` (outside `tests/`, since removed) verifying: obsolete-in-flight discard/retry, self-invalidation retry, deep transitive order, real-cycle path from multiple entrypoints, 50× diamond stress (shared once, no deadlock), independent-graph concurrency, and exception-then-retry. Ran both suites 5× — stable.

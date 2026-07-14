@@ -1,0 +1,6 @@
+Implemented the reporting feature in `cli.py`, `parser.py`, `report.py`, and `models.py`, plus README usage updates. The CLI now strictly validates CSV input, uses `Decimal` with half-even currency rounding, supports category/date/format options, emits sorted category totals, JSON output, and avoids negative zero.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- `python3 -m py_compile src/ledger_lens/*.py`
+- Focused `python3 -m ledger_lens report ...` checks for JSON rounding, invalid/non-finite/blank/malformed rows, date-range errors, and repeatable category filters.

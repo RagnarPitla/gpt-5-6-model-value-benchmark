@@ -1,0 +1,10 @@
+Repaired the incremental graph engine.
+
+**Root cause:** invalidation traversed dependencies instead of dependents; flights were thread-keyed and retained failures; cycle detection used global unordered state; publication lacked graph/version validation.
+
+**Changes:** deterministic transitive BFS invalidation, version-shared flights with retry, stable cycle paths and wait-cycle detection, atomic mutation invalidation, and stale-result rejection before publication.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 passed
+- Deterministic event-based concurrency/mutation checks
+- `PYTHONPATH=src python3 -m compileall -q src`

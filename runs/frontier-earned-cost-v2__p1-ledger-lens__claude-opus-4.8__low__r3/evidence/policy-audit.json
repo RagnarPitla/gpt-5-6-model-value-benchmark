@@ -1,0 +1,16 @@
+{
+  "changed_paths": [
+    "README.md",
+    "src/ledger_lens/cli.py",
+    "src/ledger_lens/models.py",
+    "src/ledger_lens/parser.py",
+    "src/ledger_lens/report.py"
+  ],
+  "forbidden_changes": [],
+  "passed": true,
+  "schema_version": "1.0.0",
+  "writable_patterns": [
+    "src/ledger_lens/*.py",
+    "README.md"
+  ]
+}

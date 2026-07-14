@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-416ef6b65c3fbddb",
+  "findings": [
+    {
+      "description": "Patch commits a 544 KB generated binary (trace.zip) and two derived JSON artifacts as source-tree files. In a real repo these belong in .gitignore; they clutter the diff without adding reviewable signal.",
+      "evidence": "diff --git a/artifacts/visible-run/trace.zip b/artifacts/visible-run/trace.zip (literal 544094 bytes in patch)",
+      "severity": "minor"
+    },
+    {
+      "description": "chooseAction uses isVisible() \u2014 a snapshot (non-retrying) check \u2014 to decide whether inline buttons are present. This is sound only because all four readMoney waits precede it, guaranteeing the detail panel is fully painted. The assumption is load-order-dependent rather than explicit.",
+      "evidence": "automation/reconcile.js lines 119-120: `const inline = ...; if (await inline.isVisible()) {`",
+      "severity": "minor"
+    },
+    {
+      "description": "confirmAndVerify returns the hardcoded targetStatus string rather than re-reading the badge text. Functionally correct because waitFor already confirmed the element has that text, but slightly opaque.",
+      "evidence": "automation/reconcile.js line 139: `return targetStatus;` (not `await badge.textContent()`)",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "A clean, professional replacement for the prototype. All TODOs are addressed: every case in the input list is processed, approve/reject is derived from visible UI amounts using a correct business rule, reruns are idempotent for finalized cases, and the virtualized/reordering queue is handled via the search box rather than positional selectors. Playwright auto-waiting is used throughout with no fixed sleeps. Both wide and narrow layouts are handled transparently. Evidence artifacts (screenshot, trace, results.json) are written correctly. The policy-lint rules pass. The only deductions are cosmetic: committed binary artifacts in the diff, and two minor implementation choices that are functionally correct but rely on implicit ordering assumptions.",
+  "would_ship": "yes"
+}

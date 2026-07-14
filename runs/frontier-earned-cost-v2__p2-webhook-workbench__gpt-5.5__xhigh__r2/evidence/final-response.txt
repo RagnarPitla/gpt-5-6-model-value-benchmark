@@ -1,0 +1,8 @@
+Completed the durable delivery feature across `src/**/*.js` and updated `README.md`.
+
+Key changes: persisted idempotency dedupe, full attempt/history durability with atomic file replacement, retry classification/backoff/dead-lettering, FIFO per-job claiming without duplicate concurrent delivery, deterministic CLI `status`, and scripted transport `Error` entries now produce `NetworkError`s.
+
+**Commands run:**
+- `npm test`
+- `node --check src/schema.js && node --check src/store.js && node --check src/queue.js && node --check src/worker.js && node --check src/transport.js && node --check src/cli.js`
+- `node --input-type=module <<'NODE' ...` focused durability/concurrency smoke test

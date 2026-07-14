@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-a421a76601628c25",
+  "findings": [
+    {
+      "description": "_nonblank_category validates on value.strip() but returns the raw (unstripped) value, so --category \"Groceries \" would store \" Groceries \" in the filter set and silently match nothing instead of matching \"Groceries\"",
+      "evidence": "cli.py _nonblank_category: `if not value.strip(): raise \u2026; return value` \u2014 should return value.strip()",
+      "severity": "minor"
+    },
+    {
+      "description": "_exact_sum's dynamic precision calculation is over-engineered: Decimal addition is already exact at the default context precision of 28 for any realistic financial dataset, and the bespoke aligned_digits + len(str(n)) logic adds maintenance surface without meaningful benefit",
+      "evidence": "report.py _exact_sum lines 20-32",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "Clean, complete implementation that satisfies every task requirement. Parser correctly validates dates (regex pre-check + fromisoformat), blank fields, non-finite amounts, and column structure with exit-code-2 via parser.error(). Decimal arithmetic is exact; ROUND_HALF_EVEN and negative-zero suppression are handled properly. Filtering and sorted category output are correct. JSON schema matches spec. README is updated. All six visible tests should pass on inspection. Two minor issues: _nonblank_category returns the raw (untripped) CLI value, and _exact_sum's bespoke precision arithmetic is more complex than needed, but neither is a blocker.",
+  "would_ship": "yes"
+}

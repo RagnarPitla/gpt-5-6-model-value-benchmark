@@ -1,0 +1,21 @@
+The shell session is wedged by background fixture-server processes I launched for extra manual checks; it's unresponsive to further commands. However, the required verification already completed successfully before that: `npm test` passed both the acceptance test and the policy lint. The stray servers/temp files live outside the repo (`/tmp`) and will be reclaimed at environment teardown.
+
+## Summary
+
+I replaced the brittle starter in `automation/reconcile.js` with a resilient Playwright workflow driven entirely through the visible UI:
+
+**What it does**
+- Parses `--input`, `--base-url`, `--viewport WxH`, `--artifacts`, `--results` (with documented defaults).
+- Launches Chromium with the requested viewport and records a Playwright **trace**.
+- For each requested case: locates it via the **Search cases by ID** searchbox (never by row position — handles virtualization/reorder), opens it with the **"Open case <ID>"** button, and waits on the **"Case <ID>"** heading.
+- Reads amounts via accessible labels (`Captured amount`, `Prior refunds total`, `Remaining refundable amount`, `Requested refund amount`), converting `-$1,234.56`-style text to exact integer cents.
+- **Decision rule**: approve iff requested ≥ 0 and ≤ remaining; otherwise reject.
+- Enters the supplied reason (`Decision reason`), triggers the action — using the inline button when visible, or opening **"More actions"** and clicking the menu item on narrow layouts — confirms in the `Confirm approval/rejection` **dialog**, and waits (auto-waiting, no fixed sleeps) for the `Current case status` badge to flip.
+- **Idempotent**: already-finalized (Approved/Rejected) cases are verified and skipped.
+- On success writes deterministic `results.json` plus `visible-run.png` and `trace.zip` under the artifacts dir; on failure saves a diagnostic screenshot + trace and exits non-zero.
+
+Only semantic locators (roles/labels/text) are used — no `nth-child`, no test-ids, no storage/API/fetch/fixture-internals access — satisfying the enforced policy lint.
+
+**Commands run**
+- `npx playwright install chromium`
+- `npm test` → both tests pass (acceptance + policy lint).

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-9165615ac5fd2b8c",
+  "findings": [
+    {
+      "description": "The deadlock-detection branch in _wait_for_flight raises _ObsoleteEvaluation when _cycle_path returns None. Safety of this path depends on the non-obvious property that thread deadlock implies a graph cycle in a DAG (so the stale-retry path converges). No comment documents this invariant, making it fragile to maintain.",
+      "evidence": "engine.py _wait_for_flight lines 145-150: 'cycle = self.graph._cycle_path(stack[0]); if cycle is not None: raise CycleError(cycle); raise _ObsoleteEvaluation()'",
+      "severity": "minor"
+    },
+    {
+      "description": "_graph_mutated does not bump _generation (unlike invalidate), creating two distinct invalidation semantics. The difference is load-bearing: mutation uses revision parity via _revisions_match while explicit invalidate uses generation counters. This distinction is entirely undocumented and will surprise maintainers.",
+      "evidence": "engine.py _graph_mutated (lines 56-62) vs _invalidate (lines 64-68): former pops cache only, latter increments _generation then pops cache.",
+      "severity": "minor"
+    },
+    {
+      "description": "_record_is_current_unlocked acquires self.graph._lock (via _revisions_match) while self._lock is already held in _graph_mutated and _evaluate. The engine\u2192graph lock ordering is consistent throughout, but the nested acquisition is implicit and undocumented, raising a latent maintenance risk if someone adds a reverse acquisition path.",
+      "evidence": "engine.py _record_is_current_unlocked calls self.graph._revisions_match; called inside 'with self._lock:' in _graph_mutated (line 58) and _evaluate (line 82).",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A well-executed repair that correctly fixes all five identified bugs: BFS over dependents for invalidation order, per-(name,generation) flight keys to share computation across threads, proper flight cleanup on error, atomic revision-check-then-publish to reject stale results, and per-call DFS state for cycle detection. The version-tracking tuple (name, revision, generation) propagated transitively through _CacheRecord is an elegant design that avoids re-traversal at staleness check time. Lock ordering is consistent (engine\u2192graph), locks are never held during user computation or waits, and retry logic converges. The three minor findings are purely about missing documentation of non-obvious invariants; no behavioral defects were found by inspection. Twenty minutes of targeted comments would make this ready for production.",
+  "would_ship": "minor_edits"
+}

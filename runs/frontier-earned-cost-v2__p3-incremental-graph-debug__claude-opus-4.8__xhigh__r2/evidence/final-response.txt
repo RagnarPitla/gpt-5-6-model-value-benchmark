@@ -1,0 +1,22 @@
+All 23 tests pass. Only `src/incremental_graph/engine.py` was modified.
+
+## Root-cause summary
+`engine.py` had five defects (each was flagged with a `# BUG` comment):
+1. **`invalidate` walked dependencies, not reverse dependents** — invalidation never propagated to downstream nodes and returned wrong order.
+2. **Flights keyed by `(get_ident(), name)`** — every thread made its own flight, so concurrent callers recomputed instead of sharing one computation.
+3. **Failed flights stayed in the dict** — a poisoned placeholder blocked retries after an exception.
+4. **No obsolescence check before publish** — results computed from a version invalidated mid-flight could become visible.
+5. **Process-global `_CYCLE_CHECK_VISITING` set** — conflated concurrent cycle checks and produced an unstable, sort-ordered path.
+
+## Changes (`engine.py`)
+- **`invalidate`**: BFS over `graph.dependents` (registration-ordered, deduped, tolerant of just-removed nodes), then bumps generation + drops cache under the engine lock → correct transitive reverse invalidation in deterministic BFS order; unrelated branches untouched.
+- **Flights keyed by `name`**, carrying their generation; a caller joins only when generations match, otherwise starts a fresh flight → concurrent callers of the same version share one computation.
+- **Publish gated on `generation` unchanged**: stale results are marked obsolete and retried, never cached/returned. Removal is identity-guarded (`is flight`) so a superseding flight is never clobbered.
+- **Exceptions**: flight removed and error delivered to current waiters; later calls retry (not cached).
+- **Cycle detection**: per-call DFS with an ordered `path` list plus a `verified` (black) set → stable complete path (`a,c,b,a`), concurrency-safe, no exponential diamond blowup. A thread-local recursion stack is the in-flight safety net.
+- Engine lock is held only for bookkeeping — never during user compute or `Event.wait()`, so independent branches stay concurrent and there are no deadlocks. No new deps, no sleeps.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed
+- Suite + focused checks under 25+ randomized `PYTHONHASHSEED` values → all passed (no hash/iteration-order dependence)
+- Focused deterministic checks (in session `files/checks.py`, outside tracked tests) covering: obsolete-version discard, mutation-in-flight, shared diamond compute, concurrent independent overlap, stable cycle path under concurrency, invalidation order, exception-retry, and a deep reconverging DAG (no deadlock/blowup).

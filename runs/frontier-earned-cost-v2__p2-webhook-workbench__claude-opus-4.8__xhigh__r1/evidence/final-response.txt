@@ -1,0 +1,19 @@
+`.tmp/` is gitignored; scratch dirs cleaned. All done.
+
+## Summary
+
+Completed the durable delivery feature across `src/` only (tests, fixtures, package files, and documented export names untouched):
+
+- **schema.js** — Added `DEAD_LETTER: 'dead_letter'` to `JOB_STATES` (terminal); `classifyOutcome` now retries network errors + 408/429/5xx and treats all other 4xx as permanent; `validateState` fails closed on malformed state.
+- **store.js** — `FileStore` now persists full job fidelity (attempts, history, result, dead-letter), commits via temp-file + atomic `rename` (no partial JSON), fails closed on corrupt files without clobbering them, and normalizes the transient `delivering` marker so a crash mid-delivery resumes at-least-once.
+- **queue.js** — `enqueue` deduplicates by non-empty idempotency key, returning the existing job (survives restart via the durable key→id link).
+- **worker.js** — FIFO tie-break by sequence; in-memory in-flight claim before any await prevents concurrent double-delivery while unrelated jobs proceed; backoff `1s/2s/4s` from the injected clock; dead-letters with a final summary after 4 attempts.
+- **cli.js** — `buildStatus` emits deterministic JSON: store basename only (no absolute path) and sanitized error messages (no stacks).
+- **README.md** — Updated lifecycle/persistence/behavior sections.
+
+Verified all 8 requirements with a scratch script (idempotency-across-restart, backoff→dead-letter, classification, exactly-once concurrency, FIFO, atomic write, fail-closed load) and the live `status` CLI. Transport/clock/store remain injectable; no dependencies or network added.
+
+**Commands run:**
+- `npm test` (before and after — 6/6 pass)
+- `node _verify.mjs` (custom scratch checks — all passed, then removed)
+- `node src/cli.js status --store <path>` (end-to-end CLI check)

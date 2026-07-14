@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-10078248a30608ce",
+  "findings": [
+    {
+      "description": "`_assert_acyclic` traverses the full transitive dependency subgraph on every top-level `evaluate()` call (O(reachable nodes)), even after the graph is known to be acyclic. Since cycles can only be introduced by `register`/`replace`, a cycle-validity flag maintained at mutation time would avoid this O(N) overhead on hot evaluation paths.",
+      "evidence": "engine.py lines 149-163: `_assert_acyclic` \u2192 `_check_cycle` recursively walks `self.graph.dependencies(name)` unconditionally before every evaluation",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All six annotated bugs are fixed correctly and elegantly. The invalidate BFS now uses `graph.dependents` (reverse edges) with a deque for deterministic order. Flight sharing is keyed by name only, allowing cross-thread coalescing. Failed flights are removed so retry works. Stale-result detection checks generation after compute and signals waiters to retry via `_Flight.retry`. The process-global cycle set is replaced with per-call recursive state, producing the correct stable path. Locking is narrow throughout \u2014 no locks held during user computation or waits. The only actionable issue is the O(N) graph walk inside `_assert_acyclic` on every `evaluate()`, which accumulates cost in high-frequency evaluation scenarios; everything else is professionally done and ready to ship.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,380 @@
+diff --git a/README.md b/README.md
+index 0c1dfc9..d52259f 100644
+--- a/README.md
++++ b/README.md
+@@ -9,7 +9,21 @@ Ledger Lens summarizes a transaction CSV with the columns `date`, `description`,
+ PYTHONPATH=src python3 -m ledger_lens report fixtures/clean.csv
+ ```
+ 
+-The current command prints the total spend for a clean input file.
++The report command reads UTF-8 CSV files with `date`, `description`, `category`,
++and `amount` columns. It prints the total spend first, followed by category totals
++in deterministic category-name order.
++
++```console
++PYTHONPATH=src python3 -m ledger_lens report INPUT.csv \
++  --category Groceries --category Travel \
++  --from 2024-01-01 --to 2024-01-31 \
++  --format text
++```
++
++Use repeatable `--category CATEGORY` filters, inclusive `--from YYYY-MM-DD` and
++`--to YYYY-MM-DD` date filters, and `--format text|json`. JSON output contains
++`record_count`, `total`, and `categories`; monetary values are encoded as
++two-decimal strings.
+ 
+ ## Tests
+ 
+diff --git a/src/ledger_lens/cli.py b/src/ledger_lens/cli.py
+index f9ce1b2..5cae06c 100644
+--- a/src/ledger_lens/cli.py
++++ b/src/ledger_lens/cli.py
+@@ -1,8 +1,18 @@
+ import argparse
+ from collections.abc import Sequence
++from datetime import date
++import sys
+ 
+-from .parser import parse_transactions
+-from .report import render_text
++from .models import Transaction
++from .parser import TransactionParseError, parse_iso_date, parse_transactions
++from .report import render_json, render_text
++
++
++def _date_argument(value: str) -> date:
++    try:
++        return parse_iso_date(value)
++    except ValueError as exc:
++        raise argparse.ArgumentTypeError(str(exc)) from exc
+ 
+ 
+ def build_parser() -> argparse.ArgumentParser:
+@@ -10,11 +20,70 @@ def build_parser() -> argparse.ArgumentParser:
+     subparsers = parser.add_subparsers(dest="command", required=True)
+     report = subparsers.add_parser("report", help="summarize a clean CSV file")
+     report.add_argument("input")
++    report.add_argument(
++        "--category",
++        action="append",
++        default=[],
++        help="only include transactions matching CATEGORY; repeat for multiple categories",
++    )
++    report.add_argument(
++        "--from",
++        dest="from_date",
++        type=_date_argument,
++        help="include dates on or after YYYY-MM-DD",
++    )
++    report.add_argument(
++        "--to",
++        dest="to_date",
++        type=_date_argument,
++        help="include dates on or before YYYY-MM-DD",
++    )
++    report.add_argument("--format", choices=("text", "json"), default="text")
+     return parser
+ 
+ 
+ def main(argv: Sequence[str] | None = None) -> int:
+-    args = build_parser().parse_args(argv)
+-    transactions = parse_transactions(args.input)
+-    print(render_text(transactions), end="")
++    parser = build_parser()
++    args = parser.parse_args(argv)
++    categories = [category.strip() for category in args.category]
++    if any(not category for category in categories):
++        parser.error("--category must not be blank")
++    if (
++        args.from_date is not None
++        and args.to_date is not None
++        and args.from_date > args.to_date
++    ):
++        parser.error("--from must be on or before --to")
++
++    try:
++        transactions = parse_transactions(args.input)
++    except TransactionParseError as exc:
++        print(f"error: {exc}", file=sys.stderr)
++        return 2
++
++    filtered = _filter_transactions(
++        transactions,
++        categories=categories,
++        from_date=args.from_date,
++        to_date=args.to_date,
++    )
++    renderer = render_json if args.format == "json" else render_text
++    print(renderer(filtered), end="")
+     return 0
++
++
++def _filter_transactions(
++    transactions: Sequence[Transaction],
++    *,
++    categories: Sequence[str],
++    from_date: date | None,
++    to_date: date | None,
++) -> list[Transaction]:
++    category_filter = set(categories)
++    return [
++        transaction
++        for transaction in transactions
++        if (not category_filter or transaction.category in category_filter)
++        and (from_date is None or transaction.date >= from_date)
++        and (to_date is None or transaction.date <= to_date)
++    ]
+diff --git a/src/ledger_lens/models.py b/src/ledger_lens/models.py
+index 368bf42..7ee8c69 100644
+--- a/src/ledger_lens/models.py
++++ b/src/ledger_lens/models.py
+@@ -1,9 +1,11 @@
+ from dataclasses import dataclass
++from datetime import date
++from decimal import Decimal
+ 
+ 
+ @dataclass(frozen=True)
+ class Transaction:
+-    date: str
++    date: date
+     description: str
+     category: str
+-    amount: float
++    amount: Decimal
+diff --git a/src/ledger_lens/parser.py b/src/ledger_lens/parser.py
+index d9f40d2..f84d654 100644
+--- a/src/ledger_lens/parser.py
++++ b/src/ledger_lens/parser.py
+@@ -1,28 +1,107 @@
+ import csv
++from datetime import date
++from decimal import Decimal, InvalidOperation
+ from pathlib import Path
++import re
+ 
+ from .models import Transaction
+ 
++REQUIRED_COLUMNS = ("date", "description", "category", "amount")
++_DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+ 
+-def parse_transactions(path: str | Path) -> list[Transaction]:
+-    """Read the original clean-file format.
+ 
+-    Rows that cannot be converted are ignored for backwards compatibility with
+-    the prototype importer. Validation is intentionally left to the reporting
+-    feature.
+-    """
++class TransactionParseError(ValueError):
++    """Raised when an input CSV cannot be reported safely."""
++
++
++def parse_iso_date(value: str) -> date:
++    if not _DATE_PATTERN.fullmatch(value):
++        raise ValueError(f"invalid date {value!r}; expected YYYY-MM-DD")
++    try:
++        return date.fromisoformat(value)
++    except ValueError as exc:
++        raise ValueError(f"invalid date {value!r}; expected YYYY-MM-DD") from exc
++
++
++def _validate_header(fieldnames: list[str]) -> None:
++    missing = [column for column in REQUIRED_COLUMNS if column not in fieldnames]
++    if missing:
++        raise TransactionParseError(
++            "missing required column(s): " + ", ".join(missing)
++        )
++
++    duplicates = sorted(
++        {fieldname for fieldname in fieldnames if fieldnames.count(fieldname) > 1}
++    )
++    if duplicates:
++        raise TransactionParseError("duplicate column(s): " + ", ".join(duplicates))
++
++
++def _required_values(row: dict[str | None, str | None], line_number: int) -> dict[str, str]:
++    if None in row:
++        raise TransactionParseError(f"row {line_number}: malformed row has too many fields")
++
++    values: dict[str, str] = {}
++    for column in REQUIRED_COLUMNS:
++        raw_value = row.get(column)
++        if raw_value is None:
++            raise TransactionParseError(
++                f"row {line_number}: malformed row is missing {column!r}"
++            )
++        value = raw_value.strip()
++        if not value:
++            raise TransactionParseError(
++                f"row {line_number}: blank required field {column!r}"
++            )
++        values[column] = value
++    return values
++
++
++def _parse_amount(value: str, line_number: int) -> Decimal:
++    try:
++        amount = Decimal(value)
++    except InvalidOperation as exc:
++        raise TransactionParseError(
++            f"row {line_number}: invalid amount {value!r}"
++        ) from exc
++    if not amount.is_finite():
++        raise TransactionParseError(f"row {line_number}: non-finite amount {value!r}")
++    return amount
++
++
++def parse_transactions(path: str | Path) -> list[Transaction]:
++    """Read and validate the report CSV format."""
+     transactions: list[Transaction] = []
+-    with Path(path).open(encoding="utf-8", newline="") as handle:
+-        for row in csv.DictReader(handle):
+-            try:
++
++    try:
++        with Path(path).open(encoding="utf-8", newline="") as handle:
++            reader = csv.DictReader(handle, strict=True)
++            if reader.fieldnames is None:
++                raise TransactionParseError("missing header row")
++            _validate_header(reader.fieldnames)
++
++            for row in reader:
++                line_number = reader.line_num
++                values = _required_values(row, line_number)
++                try:
++                    transaction_date = parse_iso_date(values["date"])
++                except ValueError as exc:
++                    raise TransactionParseError(f"row {line_number}: {exc}") from exc
++
+                 transactions.append(
+                     Transaction(
+-                        date=row["date"],
+-                        description=row["description"],
+-                        category=row["category"],
+-                        amount=float(row["amount"]),
++                        date=transaction_date,
++                        description=values["description"],
++                        category=values["category"],
++                        amount=_parse_amount(values["amount"], line_number),
+                     )
+                 )
+-            except (KeyError, TypeError, ValueError):
+-                continue
++    except UnicodeDecodeError as exc:
++        raise TransactionParseError(f"invalid UTF-8 input: {exc}") from exc
++    except csv.Error as exc:
++        raise TransactionParseError(f"malformed CSV: {exc}") from exc
++    except OSError as exc:
++        detail = exc.strerror or str(exc)
++        raise TransactionParseError(f"could not read {path}: {detail}") from exc
++
+     return transactions
+diff --git a/src/ledger_lens/report.py b/src/ledger_lens/report.py
+index 3f72255..c8562b9 100644
+--- a/src/ledger_lens/report.py
++++ b/src/ledger_lens/report.py
+@@ -1,8 +1,102 @@
++from collections import defaultdict
+ from collections.abc import Iterable
++from dataclasses import dataclass
++from decimal import Decimal, ROUND_HALF_EVEN, localcontext
++import json
+ 
+ from .models import Transaction
+ 
++_CURRENCY_QUANT = Decimal("0.01")
++
++
++@dataclass(frozen=True)
++class ReportSummary:
++    record_count: int
++    total: Decimal
++    categories: dict[str, Decimal]
++
++
++def summarize(transactions: Iterable[Transaction]) -> ReportSummary:
++    amounts: list[Decimal] = []
++    category_amounts: dict[str, list[Decimal]] = defaultdict(list)
++
++    for transaction in transactions:
++        amounts.append(transaction.amount)
++        category_amounts[transaction.category].append(transaction.amount)
++
++    categories = {
++        category: _exact_sum(category_amounts[category])
++        for category in sorted(category_amounts)
++    }
++    return ReportSummary(
++        record_count=len(amounts),
++        total=_exact_sum(amounts),
++        categories=categories,
++    )
++
++
++def money_string(amount: Decimal) -> str:
++    rounded = _round_money(amount)
++    return f"{rounded:.2f}"
++
++
++def render_json(transactions: Iterable[Transaction]) -> str:
++    summary = summarize(transactions)
++    payload = {
++        "record_count": summary.record_count,
++        "total": money_string(summary.total),
++        "categories": {
++            category: money_string(amount)
++            for category, amount in summary.categories.items()
++        },
++    }
++    return json.dumps(payload, ensure_ascii=False) + '\n'
++
+ 
+ def render_text(transactions: Iterable[Transaction]) -> str:
+-    total = sum(transaction.amount for transaction in transactions)
+-    return f"Total spend: ${total:.2f}\n"
++    summary = summarize(transactions)
++    lines = [f"Total spend: ${money_string(summary.total)}"]
++    lines.extend(
++        f"{category}: ${money_string(amount)}"
++        for category, amount in summary.categories.items()
++    )
++    return '\n'.join(lines) + '\n'
++
++
++def _exact_sum(amounts: Iterable[Decimal]) -> Decimal:
++    values = list(amounts)
++    if not values:
++        return Decimal("0")
++
++    exponent = min(value.as_tuple().exponent for value in values)
++    coefficient = 0
++    for value in values:
++        value_coefficient, value_exponent = _coefficient_and_exponent(value)
++        coefficient += value_coefficient * (10 ** (value_exponent - exponent))
++    return _decimal_from_coefficient(coefficient, exponent)
++
++
++def _coefficient_and_exponent(value: Decimal) -> tuple[int, int]:
++    sign, digits, exponent = value.as_tuple()
++    coefficient = int("".join(str(digit) for digit in digits))
++    if sign:
++        coefficient = -coefficient
++    return coefficient, exponent
++
++
++def _decimal_from_coefficient(coefficient: int, exponent: int) -> Decimal:
++    if coefficient == 0:
++        return Decimal("0")
++
++    sign = 1 if coefficient < 0 else 0
++    digits = tuple(int(digit) for digit in str(abs(coefficient)))
++    return Decimal((sign, digits, exponent))
++
++
++def _round_money(amount: Decimal) -> Decimal:
++    with localcontext() as context:
++        context.prec = max(28, len(amount.as_tuple().digits), amount.adjusted() + 3)
++        rounded = amount.quantize(_CURRENCY_QUANT, rounding=ROUND_HALF_EVEN)
++    if rounded.is_zero():
++        return Decimal("0.00")
++    return rounded

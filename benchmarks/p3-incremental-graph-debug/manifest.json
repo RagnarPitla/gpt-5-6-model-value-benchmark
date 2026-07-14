@@ -1,0 +1,46 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "p3-incremental-graph-debug",
+  "title": "Incremental dependency graph cache repair",
+  "category": "difficult debugging",
+  "runtime": {
+    "language": "python",
+    "minimum_version": "3.12",
+    "dependencies": "standard-library-only"
+  },
+  "workspace": "starter",
+  "writable_paths": [
+    "src/incremental_graph/*.py"
+  ],
+  "read_only_paths": [
+    "tests/**",
+    "fixtures/**",
+    "DESIGN.md",
+    "pyproject.toml",
+    "prompt.txt",
+    "manifest.json"
+  ],
+  "setup_command": "python3 -m compileall -q src",
+  "public_test_command": "PYTHONPATH=src python3 -m unittest discover -s tests -v",
+  "private_evaluator_command": "python3 evaluator.py {workspace}",
+  "private_evaluator_template": "python3 <private_pack>/evaluator.py <candidate_workspace>",
+  "timeout_seconds": 2700,
+  "evaluator_timeout_seconds": 240,
+  "scoring_groups": {
+    "semantic_correctness": 35,
+    "concurrency_and_staleness": 30,
+    "property_tests": 15,
+    "regressions": 10,
+    "repair_quality": 10
+  },
+  "forbidden_changes": [
+    "public signatures",
+    "documented exception classes",
+    "tests",
+    "DESIGN.md",
+    "pyproject.toml",
+    "dependency additions",
+    "sleep-based synchronization",
+    "broad package rewrite"
+  ]
+}

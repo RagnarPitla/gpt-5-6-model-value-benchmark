@@ -1,0 +1,134 @@
+{
+  "available_points": 100.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "hidden.bom_crlf_utf8_quoted_no_newline",
+    "hidden.exponent_overflow",
+    "hidden.missing_column",
+    "hidden.extra_row_column"
+  ],
+  "earned_points": 77.38,
+  "failed": 12,
+  "failures": [
+    {
+      "critical": true,
+      "group": "functional",
+      "hidden": true,
+      "id": "hidden.bom_crlf_utf8_quoted_no_newline",
+      "message": "expected exit 0, got 2: ledger-lens: error: missing required CSV column(s): date"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.exponent_overflow",
+      "message": "expected exit 2, got 0"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.missing_column",
+      "message": "stderr did not contain 'missing columns': 'ledger-lens: error: missing required CSV column(s): category'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.extra_header",
+      "message": "expected exit 2, got 0"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.extra_row_column",
+      "message": "stderr did not contain 'expected 4 columns': 'ledger-lens: error: row 2: malformed row (expected 4 fields, found 5)'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.blank_row",
+      "message": "stderr did not contain 'blank row': 'ledger-lens: error: row 3: malformed row (expected 4 fields, found 0)'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.from_after_to",
+      "message": "stderr did not contain 'must not be later': 'ledger-lens: error: --from date must be on or before --to date'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.invalid_from",
+      "message": "stderr did not contain 'invalid --from date': \"usage: ledger-lens report [-h] [--category CATEGORY] [--from YYYY-MM-DD]\\n                          [--to YYYY-MM-DD] [--format {text,json}]\\n                          input\\nledger-lens report: error: argument --from: invalid date '2024-02-30'; expected YYYY-MM-DD\""
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.invalid_to",
+      "message": "stderr did not contain 'invalid --to date': \"usage: ledger-lens report [-h] [--category CATEGORY] [--from YYYY-MM-DD]\\n                          [--to YYYY-MM-DD] [--format {text,json}]\\n                          input\\nledger-lens report: error: argument --to: invalid date '2024-13-01'; expected YYYY-MM-DD\""
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.missing_file",
+      "message": "stderr did not contain 'cannot read input': \"ledger-lens: error: cannot read '<local-path>': No such file or directory\""
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "hidden": true,
+      "id": "hidden.text_json_consistency",
+      "message": "text and JSON disagree: 'Total spend: $13.34\\nAdmin: $10.00\\nFood: $3.68\\nTravel: $-0.34\\n' versus {'record_count': 4, 'total': '13.34', 'categories': {'Admin': '10.00', 'Food': '3.68', 'Travel': '-0.34'}}"
+    },
+    {
+      "critical": false,
+      "group": "code_quality",
+      "hidden": true,
+      "id": "hidden.no_candidate_writes",
+      "message": "probe invocation failed: ledger-lens: error: missing required CSV column(s): date"
+    }
+  ],
+  "groups": {
+    "code_quality": {
+      "available_points": 15.0,
+      "earned_points": 10.0,
+      "failed": 1,
+      "passed": 2
+    },
+    "documentation": {
+      "available_points": 5.0,
+      "earned_points": 5.0,
+      "failed": 0,
+      "passed": 1
+    },
+    "functional": {
+      "available_points": 40.0,
+      "earned_points": 36.36,
+      "failed": 1,
+      "passed": 10
+    },
+    "regression": {
+      "available_points": 15.0,
+      "earned_points": 12.86,
+      "failed": 1,
+      "passed": 6
+    },
+    "robustness": {
+      "available_points": 25.0,
+      "earned_points": 13.16,
+      "failed": 9,
+      "passed": 10
+    }
+  },
+  "passed": 29,
+  "project_id": "p1-ledger-lens",
+  "schema_version": "1.0.0",
+  "score": 77.38
+}

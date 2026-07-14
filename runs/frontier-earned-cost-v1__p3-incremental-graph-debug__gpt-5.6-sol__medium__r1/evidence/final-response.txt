@@ -1,0 +1,10 @@
+Repaired `engine.py` and `graph.py`.
+
+**Root causes:** incorrect invalidation traversal/order, thread-keyed flights, cached failed flights, global cycle state, and publication without revision validation.
+
+**Changes:** deterministic reverse-BFS invalidation, generation-shared flights, retryable exceptions, stable cycle detection with deadlock prevention, and atomic mutation/version synchronization with stale-result retries.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 passed
+- Deterministic inline checks for mutation, shared failures, removal, and in-flight cycles
+- `PYTHONPATH=src python3 -m compileall -q src`

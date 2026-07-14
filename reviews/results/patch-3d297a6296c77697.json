@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-3d297a6296c77697",
+  "findings": [
+    {
+      "description": "Run artifacts committed to source: acceptance-audit.jsonl, results.json, and a 581 KB binary trace.zip. These are execution outputs and should not be version-controlled in a real project (only appropriate here as benchmark evidence).",
+      "evidence": "diff adds artifacts/acceptance-audit.jsonl, artifacts/visible-run/results.json, artifacts/visible-run/trace.zip (GIT binary patch, 581177 bytes)",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "A clean, complete replacement of the broken starter automation. All original TODOs are addressed: full input processing, amount-driven approve/reject logic, idempotent skip for already-finalized cases, adaptive inline/overflow action handling, proper Playwright auto-waiting (no fixed sleeps or positional selectors), and all required artifacts. Policy linter rules pass. The only issue is committing run artifacts\u2014including a large binary trace\u2014into the diff, which is a repository hygiene concern rather than a correctness defect.",
+  "would_ship": "yes"
+}

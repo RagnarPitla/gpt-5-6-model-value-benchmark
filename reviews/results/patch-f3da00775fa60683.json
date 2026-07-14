@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-f3da00775fa60683",
+  "findings": [
+    {
+      "description": "summaryTab.isVisible() is called without a preceding waitFor(); if the tab renders after a brief async gap it could be missed. In practice the heading.waitFor() provides adequate synchronization since both are emitted by the same renderDetail call, but the guard is not strictly race-free.",
+      "evidence": "automation/reconcile.js line 53-54: const summaryTab = page.getByRole('tab', { name: 'Summary', exact: true }); if (await summaryTab.isVisible()) await summaryTab.click();",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, complete replacement of the brittle starter. All contract requirements are met: all cases processed from --input, business rule derived from visible amounts, idempotent reruns, both wide and narrow layout handled, no fixed sleeps, semantic locators throughout, and all evidence artifacts written. The parseMoney helper correctly interprets the server's dollar-display format. Error paths save diagnostic screenshot and trace before re-throwing. The run artifacts (results.json, acceptance-audit.jsonl) confirm correct execution. One low-risk non-waiting isVisible() call is the only actionable note.",
+  "would_ship": "yes"
+}

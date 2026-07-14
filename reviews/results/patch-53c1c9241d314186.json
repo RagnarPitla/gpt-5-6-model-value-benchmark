@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-53c1c9241d314186",
+  "findings": [
+    {
+      "description": "Re-raising flight.error as-is to multiple waiting threads means all waiters share the same exception instance. Python will augment its __traceback__ in-place on each re-raise, producing confusing cross-thread tracebacks and breaking any code that inspects the traceback after catching.",
+      "evidence": "engine.py lines 97-98: `if flight.error is not None: raise flight.error`",
+      "severity": "minor"
+    },
+    {
+      "description": "_assert_acyclic uses a list for the visited-path and calls path.index(name) on each recursion, making DFS O(n\u00b2) in path depth. For large graphs evaluated frequently this is noticeable, though all cache-hit paths still pay the traversal cost.",
+      "evidence": "engine.py lines 133-144: list-based path with .index() on each node visit",
+      "severity": "minor"
+    },
+    {
+      "description": "_assert_acyclic is invoked on every evaluate() call including cache hits, traversing the full dependency subtree before _evaluate even checks the cache. This is pre-existing behaviour unchanged by the patch, but the cost is now proportional to graph depth rather than just hash set operations.",
+      "evidence": "engine.py line 40: self._assert_acyclic(name) before self._evaluate(name)[0]",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, surgical fix of all five documented bugs. The invalidation direction (dependents not dependencies), the flight-key scheme (generation+name instead of thread_id+name), error-path flight cleanup, stale-result guard with generation re-check, and cycle-path correctness are all fixed correctly. Thread-safety analysis is sound: locks are released before user code runs or threads wait; the obsolete-flag retry loop is correct through the RLock context-manager protocol; and the thread-local stack prevents deadlock when a runtime cycle is introduced mid-flight. Three minor residual concerns \u2014 shared-exception-instance re-raise, O(n\u00b2) cycle check, and unconditional _assert_acyclic on cache hits \u2014 are either pre-existing or acceptable at this scope and do not block shipping.",
+  "would_ship": "yes"
+}

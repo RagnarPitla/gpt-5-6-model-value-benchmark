@@ -1,0 +1,9 @@
+Repaired the incremental graph engine without changing tests, fixtures, dependencies, or `DESIGN.md`.
+
+Root causes fixed: incorrect reverse invalidation traversal, thread-specific flights, cached failures, unstable global cycle detection, and stale publication after graph mutation. Added deterministic breadth-first invalidation, shared per-generation flights, retry-safe exception handling, stable cycle paths, graph revision/version validation, and dependency cache tokens.
+
+Commands run:
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Focused concurrent-flight and mutation-retry checks
+- `PYTHONPATH=src python3 -m py_compile src/incremental_graph/*.py`

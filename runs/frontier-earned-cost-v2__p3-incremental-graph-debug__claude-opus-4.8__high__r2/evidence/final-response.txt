@@ -1,0 +1,29 @@
+All 23 tests pass. Only `src/incremental_graph/engine.py` was changed.
+
+## Root-cause summary
+
+Five defects lived in `engine.py`:
+
+1. **`invalidate` walked forward dependencies** instead of reverse dependents, so transitive reverse invalidation never propagated and returns were wrong.
+2. **Cycle check used a process-global set** (`_CYCLE_CHECK_VISITING`), which conflated concurrent checks and produced a sorted/order-lost path instead of the stable DFS path.
+3. **Flights were keyed by `(thread_id, name)`**, so concurrent callers for the same node each computed it separately instead of sharing one computation.
+4. **Failed flights were left in `_flights`**, poisoning retries — a later call re-raised the cached exception instead of recomputing.
+5. **No obsolete-version guard on publish**: mutation during an in-flight compute could publish a stale value.
+
+## Changes made (`engine.py`)
+
+- `invalidate`: BFS over `graph.dependents` in deterministic registration order; guards `UnknownNodeError` (removed nodes) so the mutation-listener path stays safe.
+- `_assert_acyclic`: per-call DFS stack producing the complete stable path incl. the repeated start node.
+- `_evaluate`: rewritten as a retry loop —
+  - flights keyed by `(generation, name)` so all concurrent callers share one computation;
+  - user compute and `flight.done.wait()` run **outside** the engine lock (independent branches stay concurrent, no deadlock);
+  - on exception, the flight is popped before waking waiters (delivered, not cached, retried);
+  - before publishing, re-checks the current generation and **discards+retries** obsolete results (incl. dependency-version changes, since invalidation propagates to reverse dependents);
+  - waiters re-validate published generation and retry if obsolete.
+
+No new dependencies, no sleeps as synchronization, tests/fixtures/DESIGN.md untouched.
+
+## Commands run
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed.
+- A temporary focused stress script (obsolete-discard, cycle cleanup, diamond single-compute, concurrent independence, concurrent exception+retry, transitive reverse invalidation), each looped 30–50×, all passed; script removed afterward.

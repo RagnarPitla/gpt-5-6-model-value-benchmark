@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-2f069a22860d0bdb",
+  "findings": [
+    {
+      "description": "Transaction.date is stored as a str even though parse_transactions already validates it as a real calendar date. The _filter function must call date.fromisoformat(transaction.date) a second time on every row, which is redundant and slightly misleading\u2014readers must know the field is always a valid ISO date even though the type says str.",
+      "evidence": "models.py date: str; cli.py _filter line 'when = date.fromisoformat(transaction.date)'",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, well-structured implementation that satisfies every stated requirement. Decimal arithmetic, ROUND_HALF_EVEN, negative-zero prevention, ParseError with exit code 2, repeatable --category, inclusive date bounds, deterministic sorted output, JSON schema, and README update are all correct. The single minor issue is that Transaction stores date as a plain string despite having been validated as a calendar date, forcing a redundant re-parse in the filter step; changing the field to datetime.date would remove that smell. All visible tests would pass by inspection.",
+  "would_ship": "yes"
+}

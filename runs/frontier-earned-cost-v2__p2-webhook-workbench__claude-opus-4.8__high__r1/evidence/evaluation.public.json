@@ -1,0 +1,51 @@
+{
+  "available_points": 90.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+  ],
+  "earned_points": 82.86,
+  "failed": 2,
+  "failures": [
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+    },
+    {
+      "critical": false,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: recovers an orphaned in-flight job at least once"
+    }
+  ],
+  "groups": {
+    "concurrency_and_ordering": {
+      "available_points": 20.0,
+      "earned_points": 20.0,
+      "failed": 0,
+      "passed": 4
+    },
+    "functional": {
+      "available_points": 35.0,
+      "earned_points": 35.0,
+      "failed": 0,
+      "passed": 10
+    },
+    "persistence_and_recovery": {
+      "available_points": 25.0,
+      "earned_points": 17.86,
+      "failed": 2,
+      "passed": 5
+    },
+    "regression": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 4
+    }
+  },
+  "passed": 29,
+  "project_id": "p2-webhook-workbench",
+  "schema_version": "1.0.0",
+  "score": 92.06
+}

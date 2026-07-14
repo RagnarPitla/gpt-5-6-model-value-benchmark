@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-2baa613850277101",
+  "findings": [
+    {
+      "description": "graph.remove triggers _notify \u2192 invalidate(name) after the node is deleted, so self.graph.dependents(name) raises UnknownNodeError, which propagates back to the remove caller. This was pre-existing behavior (original code would have raised on graph.dependencies(name) in the same scenario) but the new explicit validation call at the top of invalidate makes it the immediate failure site.",
+      "evidence": "engine.py:50 \u2014 self.graph.dependents(name) called for validation; graph.py:100-104 \u2014 _notify is called after del self._nodes[name] in remove",
+      "severity": "minor"
+    },
+    {
+      "description": "In the stale path, after setting flight.retry = True and flight.done.set(), control falls through implicitly to the top of while True with no explicit continue. Correct Python semantics, but requires a reader to mentally verify no early return is missing.",
+      "evidence": "engine.py:140-145 \u2014 no explicit continue after flight.done.set() in the stale-discard branch",
+      "severity": "minor"
+    },
+    {
+      "description": "Under very high mutation rates, a thread that computed a stale value loops back and competes to own a new flight while all prior waiters also loop back. Multiple threads may race to become the new owner. Correct (RLock ensures only one wins), but liveness under heavy contention relies on scheduler fairness rather than explicit backpressure.",
+      "evidence": "engine.py:86-145 \u2014 while True retry loop shared by both owners who detect staleness and non-owner waiters who see flight.retry=True",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All five documented bugs are correctly fixed: invalidate now traverses reverse dependents via BFS with stable registration-order ranking; flights are keyed by name rather than thread identity enabling proper cross-thread sharing; exceptions discard the flight rather than poisoning it; stale results after mutation-in-flight are detected and retried; cycle detection migrates from a racy global set to a per-thread call-stack. The split into _evaluate (cycle guard) and _evaluate_inner (retry loop) is a clean architectural choice. Lock is never held during user computation or waits. Three minor issues: the pre-existing graph.remove\u2192invalidate\u2192UnknownNodeError propagation, an implicit stale-path fallthrough instead of an explicit continue, and a theoretical liveness concern under extreme mutation rate. All visible tests should pass on inspection.",
+  "would_ship": "minor_edits"
+}

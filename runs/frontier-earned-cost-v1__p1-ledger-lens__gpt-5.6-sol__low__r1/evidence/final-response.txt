@@ -1,0 +1,7 @@
+Implemented strict UTF-8 CSV validation, exact `Decimal` arithmetic, half-even currency rounding, filters, deterministic text/JSON output, negative-zero normalization, and README usage updates.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Focused CLI checks for rounding, blank fields, non-finite amounts, and malformed rows
+
+All 6 visible tests pass.

@@ -1,0 +1,7 @@
+Implemented resilient semantic Playwright reconciliation with amount-based decisions, virtualized search, narrow overflow handling, dialogs/toasts, traces, screenshots, deterministic results, and idempotent skips.
+
+Commands run:
+- `npx playwright install chromium`
+- `node --check automation/reconcile.js`
+- Narrow/idempotency harness at `600x800`
+- `npm test` — **2/2 passing**

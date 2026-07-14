@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-b7fdc66ed8c2d706",
+  "findings": [
+    {
+      "description": "readAmounts() is called before readStatus(); for already-finalized cases this reads and parses the summary panel unnecessarily before discovering the skip path. Logically harmless but slightly wasteful.",
+      "evidence": "reconcile.js reconcileCase(): amounts \u2192 desiredDecision \u2192 desiredFinalStatus \u2192 currentStatus; the skip check at line 109 comes after the full amount read at line 104.",
+      "severity": "minor"
+    },
+    {
+      "description": "Runtime artifacts committed to source control. results.json and trace.zip from an actual automation run are included in the patch. These should be gitignored, not versioned.",
+      "evidence": "diff adds artifacts/visible-run/results.json (new file 100644) and artifacts/visible-run/trace.zip (new binary file ~514 KB).",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "Solid, professional replacement of the brittle starter. All task requirements are met: cases are located via search (handling virtualisation), amounts are parsed from the visible Summary panel with proper regex, approve/reject decision is derived from UI amounts alone, idempotency is correctly handled for already-finalised cases, narrow-layout overflow menu fallback is implemented, confirmation dialog and toast are awaited without fixed sleeps, error paths capture screenshot and trace, and results.json is written deterministically. The policy-lint rules (no nth-child, no waitForTimeout, no direct HTTP, no test-ids) are cleanly satisfied. Two minor items: amounts are parsed before status is checked, causing unnecessary work for skipped cases; and binary test-run artifacts were committed alongside the code change.",
+  "would_ship": "minor_edits"
+}

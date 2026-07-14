@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-6d93ebc217a065ce",
+  "findings": [
+    {
+      "description": "_require() validates blankness via .strip() but returns the raw value. description and category in Entry can retain leading/trailing whitespace, causing silent --category filter mismatches when the CSV is whitespace-padded (e.g., from certain exporters). date and amount are explicitly .strip()ped before use, creating an inconsistency.",
+      "evidence": "src/ledger_lens/parser.py:50-53; contrast with date_value.strip() on line 83 and amount_value.strip() on line 86",
+      "severity": "minor"
+    },
+    {
+      "description": "ReportError is defined in parser.py but covers errors from the CLI flag parsing layer (--from/--to date validation) in addition to CSV parsing. Future growth may warrant a dedicated errors module.",
+      "evidence": "src/ledger_lens/parser.py:11-15; used in cli.py:45-46 for date_from/date_to parsing",
+      "severity": "minor"
+    },
+    {
+      "description": "Two parallel model classes (Transaction with float amount, Entry with Decimal amount) add conceptual overhead. The backward-compatibility rationale is clear from the docstring, but a future maintainer must keep both in sync.",
+      "evidence": "src/ledger_lens/models.py:6-22; both imported in parser.py",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, professional implementation that satisfies every stated requirement. Decimal arithmetic, ROUND_HALF_EVEN, negative-zero prevention, comprehensive input validation, all CLI flags, sorted output, and README documentation are all correctly in place. The three findings are minor: whitespace inconsistency in _require (theoretical filter break on padded CSVs), suboptimal placement of ReportError, and dual-model overhead. All visible tests should pass without modification. Ready to ship as-is; the whitespace strip is a 5-minute fix if desired.",
+  "would_ship": "yes"
+}

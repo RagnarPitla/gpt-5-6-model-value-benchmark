@@ -1,0 +1,10 @@
+Implemented durable delivery across queue, store, worker, schema, and CLI:
+
+- Persistent idempotency and complete attempt history
+- Atomic file replacement
+- Correct retry/backoff and dead-letter behavior
+- Concurrent-job processing without duplicate delivery
+- FIFO readiness ordering
+- Deterministic, sanitized status JSON
+
+Commands run: `npm test`, focused Node integration checks, and `node src/cli.js status --store test/.tmp/nonexistent-state.json`. All passed.

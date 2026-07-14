@@ -1,0 +1,21 @@
+All 23 tests pass. Only `src/incremental_graph/engine.py` was changed.
+
+## Root causes (all in `engine.py`)
+1. **Wrong invalidation direction/order** — `invalidate` walked forward `dependencies` and used a `set` (unordered), so transitive reverse dependents were never invalidated and order was non-deterministic.
+2. **Broken cycle path** — `_assert_acyclic` used a process-global `set`, conflating concurrent checks and producing a sorted (not stable) path.
+3. **No shared computation** — flights were keyed by `get_ident()`, so concurrent callers of the same node each recomputed.
+4. **Exception poisoning** — a failed flight stayed in `_flights`, so retries kept re-raising the cached error.
+5. **Stale publishes** — the result was cached unconditionally, publishing values computed from versions obsoleted mid-flight.
+
+## Changes
+- `invalidate`: BFS over `graph.dependents` with a seen-set → deterministic breadth-first registration order; guards a removed start node.
+- `_assert_acyclic`/`_detect_cycle`: per-call DFS with an ordered `path` + `visiting`/`done` sets → stable, complete cycle path; thread-safe.
+- Split `_evaluate` into a retry loop + `_evaluate_once`; flight key is `(generation, name)` so all concurrent callers share one computation.
+- Exception path pops the flight before signalling → later calls retry.
+- Before publishing, recheck the node's generation under the lock; if changed, discard, drop the flight, and signal waiters to retry (`_RETRY`) so no obsolete result becomes visible.
+- Locks are never held during `compute()` or `wait()`; independent branches stay concurrent.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed
+- Same across `PYTHONHASHSEED=0,1,7,731991`; regressions repeated 20× → all OK
+- Custom deterministic checks (obsolete-publish discard, mid-graph cycle path, concurrent independent branches, mutation-in-flight, diamond no-deadlock stress) → all passed

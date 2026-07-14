@@ -1,0 +1,14 @@
+{
+  "changed_paths": [
+    "automation/reconcile.js"
+  ],
+  "forbidden_changes": [],
+  "passed": true,
+  "schema_version": "1.0.0",
+  "writable_patterns": [
+    "automation/*.js",
+    "README.md",
+    "artifacts/acceptance-audit.jsonl",
+    "artifacts/visible-run/**"
+  ]
+}

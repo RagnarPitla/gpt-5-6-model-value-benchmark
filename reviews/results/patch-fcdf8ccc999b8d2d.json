@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-fcdf8ccc999b8d2d",
+  "findings": [
+    {
+      "description": "Stale INCOMPLETE comment atop _project() still claims attempt counters and history are dropped, but the fix (clone(job)) is already in place \u2014 actively misleads future readers",
+      "evidence": "src/store.js lines 92-94: '// INCOMPLETE: only a subset of each job is written to disk...' left over after patch replaces cherry-pick with clone(job)",
+      "severity": "minor"
+    },
+    {
+      "description": "FAILED state is now a zombie export \u2014 it appears in JOB_STATES and TERMINAL_STATES but the worker never transitions any job into it; all permanent/exhausted failures go to DEAD_LETTER",
+      "evidence": "src/schema.js JOB_STATES.FAILED + TERMINAL_STATES; src/worker.js _deliver() \u2014 no branch sets JOB_STATES.FAILED",
+      "severity": "minor"
+    },
+    {
+      "description": "process.pid used as global in commit() for the temp-file name rather than coming from an injected value, minor violation of the all-injectable design principle",
+      "evidence": "src/store.js commit(): const tmp = `${this.path}.${process.pid}.${Date.now()}.tmp`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Solid, complete implementation: all eight task requirements are correctly addressed \u2014 idempotency, atomic writes, full history persistence, correct retry policy (408/429/5xx), 1s/2s/4s delay schedule, dead-letter after four attempts, claim-before-deliver concurrency guard, FIFO ordering, and deterministic CLI status. The only actionable issues are a stale INCOMPLETE comment that now contradicts the fixed code and a zombie FAILED state that adds confusion without function. A 15-minute cleanup pass would make this production-ready.",
+  "would_ship": "minor_edits"
+}

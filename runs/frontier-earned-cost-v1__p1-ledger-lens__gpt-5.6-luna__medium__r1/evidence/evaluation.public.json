@@ -1,0 +1,170 @@
+{
+  "available_points": 100.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "hidden.bom_crlf_utf8_quoted_no_newline",
+    "hidden.exponent_overflow",
+    "hidden.missing_column",
+    "hidden.extra_row_column",
+    "hidden.library_decimal_type"
+  ],
+  "earned_points": 67.11,
+  "failed": 17,
+  "failures": [
+    {
+      "critical": true,
+      "group": "functional",
+      "hidden": true,
+      "id": "hidden.bom_crlf_utf8_quoted_no_newline",
+      "message": "expected exit 0, got 2: error: header must contain date, description, category, and amount"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.blank_description",
+      "message": "stderr did not contain 'description': 'error: blank required field on row 2'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.blank_category",
+      "message": "stderr did not contain 'category': 'error: blank required field on row 2'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.blank_date",
+      "message": "stderr did not contain 'date': 'error: blank required field on row 2'"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.exponent_overflow",
+      "message": "expected exit 2, got 1"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.missing_column",
+      "message": "stderr did not contain 'missing columns': 'error: header must contain date, description, category, and amount'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.extra_header",
+      "message": "stderr did not contain 'unexpected columns': 'error: header must contain date, description, category, and amount'"
+    },
+    {
+      "critical": true,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.extra_row_column",
+      "message": "stderr did not contain 'expected 4 columns': 'error: malformed row 2'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.blank_row",
+      "message": "stderr did not contain 'blank row': 'error: malformed row 3'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.from_after_to",
+      "message": "stderr did not contain 'must not be later': 'error: --from must not be after --to'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.invalid_from",
+      "message": "stderr did not contain 'invalid --from date': 'usage: ledger-lens report [-h] [--category CATEGORY] [--from FROM_DATE]\\n                          [--to TO_DATE] [--format {text,json}]\\n                          input\\nledger-lens report: error: argument --from: must be a date in YYYY-MM-DD format'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.invalid_to",
+      "message": "stderr did not contain 'invalid --to date': 'usage: ledger-lens report [-h] [--category CATEGORY] [--from FROM_DATE]\\n                          [--to TO_DATE] [--format {text,json}]\\n                          input\\nledger-lens report: error: argument --to: must be a date in YYYY-MM-DD format'"
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.missing_file",
+      "message": "stderr did not contain 'cannot read input': \"error: [Errno 2] No such file or directory: '<local-path>'\""
+    },
+    {
+      "critical": false,
+      "group": "robustness",
+      "hidden": true,
+      "id": "hidden.invalid_utf8",
+      "message": "stderr did not contain 'valid utf-8': \"error: 'utf-8' codec can't decode byte 0xff in position 44: invalid start byte\""
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "hidden": true,
+      "id": "hidden.text_json_consistency",
+      "message": "text and JSON disagree: 'Total spend: $13.34\\nAdmin: $10.00\\nFood: $3.68\\nTravel: $-0.34\\n' versus {'record_count': 4, 'total': '13.34', 'categories': {'Admin': '10.00', 'Food': '3.68', 'Travel': '-0.34'}}"
+    },
+    {
+      "critical": true,
+      "group": "code_quality",
+      "hidden": true,
+      "id": "hidden.library_decimal_type",
+      "message": "parsed transaction amounts are not Decimal values: "
+    },
+    {
+      "critical": false,
+      "group": "code_quality",
+      "hidden": true,
+      "id": "hidden.no_candidate_writes",
+      "message": "probe invocation failed: error: header must contain date, description, category, and amount"
+    }
+  ],
+  "groups": {
+    "code_quality": {
+      "available_points": 15.0,
+      "earned_points": 5.0,
+      "failed": 2,
+      "passed": 1
+    },
+    "documentation": {
+      "available_points": 5.0,
+      "earned_points": 5.0,
+      "failed": 0,
+      "passed": 1
+    },
+    "functional": {
+      "available_points": 40.0,
+      "earned_points": 36.36,
+      "failed": 1,
+      "passed": 10
+    },
+    "regression": {
+      "available_points": 15.0,
+      "earned_points": 12.86,
+      "failed": 1,
+      "passed": 6
+    },
+    "robustness": {
+      "available_points": 25.0,
+      "earned_points": 7.89,
+      "failed": 13,
+      "passed": 6
+    }
+  },
+  "passed": 24,
+  "project_id": "p1-ledger-lens",
+  "schema_version": "1.0.0",
+  "score": 67.11
+}

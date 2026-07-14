@@ -1,0 +1,7 @@
+Implemented resilient visible-UI Playwright reconciliation in `automation/reconcile.js`: semantic case search/opening, amount-based decisions, idempotent finalized-case handling, responsive overflow actions, dialog/toast/status verification, deterministic results, screenshots, traces, and failure diagnostics.
+
+Ran:
+```sh
+npx playwright install chromium
+npm test
+```

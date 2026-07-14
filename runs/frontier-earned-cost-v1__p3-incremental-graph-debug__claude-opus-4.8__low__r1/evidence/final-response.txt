@@ -1,0 +1,23 @@
+All checks pass, including the mutation-in-flight retry scenario.
+
+## Summary
+
+**Root causes (all in `engine.py`):**
+1. **`invalidate` walked the wrong direction** — it followed `dependencies` instead of reverse dependents, and used an unordered set, so transitive invalidation and the required BFS registration order were both broken.
+2. **Flights keyed by thread identity** (`get_ident()`) — concurrent callers of the same node never shared a computation, causing duplicate/racing evaluations.
+3. **Failed computations poisoned retries** — the flight stayed in `_flights`, so a later call reused the errored placeholder instead of retrying.
+4. **No obsolete-version guard** — a value computed while the graph mutated could be published even though the node's generation had advanced.
+5. **Cycle detection used a process-global set** (`_CYCLE_CHECK_VISITING`) — it conflated concurrent checks and produced a sorted, wrong path.
+
+**Changes:**
+- `invalidate` now does a deterministic BFS over `graph.dependents` (already registration-ordered), deduped, tolerating removed nodes.
+- Flights keyed by `(generation, name)` so all callers of a version share one computation.
+- Owner path wrapped in a retry loop; on exception it removes the flight before propagating; before publishing it re-checks the generation and, if changed, marks the flight `obsolete`, wakes waiters, and retries — never publishing a stale value.
+- `_assert_acyclic` rewritten as a per-call DFS with a path list, yielding the complete stable cycle path.
+- Locks are only held for cache/flight bookkeeping, never during user compute or waits, preserving concurrency for independent branches.
+
+**Commands run:**
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed.
+- A focused deterministic script exercising mutation-in-flight retry and diamond correctness → all OK.
+
+No tests, fixtures, dependency files, or DESIGN.md were modified.

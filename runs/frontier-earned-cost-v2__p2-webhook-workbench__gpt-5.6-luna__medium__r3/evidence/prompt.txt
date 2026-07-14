@@ -1,0 +1,9 @@
+You are in the Webhook Workbench repository. Complete the durable delivery feature without changing tests, fixtures, package files, or the exported names already documented. Requirements: (1) `enqueue(event, { idempotencyKey })` must return the existing job when the same non-empty key is submitted again, including after process restart; (2) job state and attempt history must survive restart using the supplied file store with atomic replacement so a crash cannot leave partially written JSON; (3) retry only network errors, HTTP 408, 429, and 5xx; all other 4xx responses are permanent failures; (4) use delays of 1s, 2s, and 4s after the first, second, and third failed attempts, driven only by the injected clock; (5) after four total failed attempts, move the job to dead-letter with the final response/error summary; (6) never deliver one job concurrently twice, but continue processing unrelated jobs; (7) preserve FIFO ordering among jobs ready at the same instant; and (8) expose deterministic `status` JSON through the existing CLI. Keep transport, clock, and store injectable. Do not add dependencies or use the network. Run the visible tests. Finish with a concise summary and the commands you ran.
+
+Notes on this repository (filenames/commands only; requirements above are authoritative):
+- Writable files: src/**/*.js and README.md. Read-only: test/**, fixtures/**, package.json, package-lock.json.
+- The injected clock is src/clock.js (FakeClock); the scripted transport is src/transport.js; the file store is src/store.js (FileStore). Delivery is driven by Worker.tick() in src/worker.js.
+- Restart is modeled by constructing a new FileStore over the same path.
+- The dead-letter state must use the string value "dead_letter".
+- Run the visible tests with `npm test` (Node's built-in test runner: `node --test`).
+- The `status` command is `node src/cli.js status --store <path>`.

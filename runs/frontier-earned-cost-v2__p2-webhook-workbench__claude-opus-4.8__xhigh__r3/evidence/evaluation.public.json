@@ -1,0 +1,56 @@
+{
+  "available_points": 90.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+  ],
+  "earned_points": 79.43,
+  "failed": 3,
+  "failures": [
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: dead-letters after four failed attempts [exhausted]"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: permanent 4xx dead-letters with reason permanent"
+    },
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+    }
+  ],
+  "groups": {
+    "concurrency_and_ordering": {
+      "available_points": 20.0,
+      "earned_points": 20.0,
+      "failed": 0,
+      "passed": 4
+    },
+    "functional": {
+      "available_points": 35.0,
+      "earned_points": 28.0,
+      "failed": 2,
+      "passed": 8
+    },
+    "persistence_and_recovery": {
+      "available_points": 25.0,
+      "earned_points": 21.43,
+      "failed": 1,
+      "passed": 6
+    },
+    "regression": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 4
+    }
+  },
+  "passed": 28,
+  "project_id": "p2-webhook-workbench",
+  "schema_version": "1.0.0",
+  "score": 88.25
+}

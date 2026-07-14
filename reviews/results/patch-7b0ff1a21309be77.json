@@ -1,0 +1,44 @@
+{
+  "artifact_id": "patch-7b0ff1a21309be77",
+  "findings": [
+    {
+      "description": "buildStatus() accesses store.state (an internal property) directly rather than through the store's public interface, breaking encapsulation. Should use a getState() accessor or be rewritten to use listJobs().",
+      "evidence": "cli.js line 68: `const status = buildStatus(store.state);` \u2014 store.state is not part of the documented public interface in store.js",
+      "severity": "minor"
+    },
+    {
+      "description": "README documents the public API as `buildStatus(state, opts)` (with an opts parameter), but the actual implementation only accepts `(state)` with no second parameter.",
+      "evidence": "README.md: `buildStatus(state, opts)` vs cli.js: `export function buildStatus(state) {`",
+      "severity": "minor"
+    },
+    {
+      "description": "_project() and _rehydrate() in FileStore contain nearly identical 12-field job normalization logic. Should be extracted to a shared _normalizeJob() helper.",
+      "evidence": "store.js lines 97-122 (_project) and 124-149 (_rehydrate) \u2014 identical field mapping with only the data source differing",
+      "severity": "minor"
+    },
+    {
+      "description": "_deliver() uses `this.store.getJob(job.id) || job` as a silent fallback to a stale in-memory snapshot. If the job is missing from the store (shouldn't happen but is theoretically possible), the fallback masks the anomaly instead of surfacing it.",
+      "evidence": "worker.js line 81: `const fresh = this.store.getJob(job.id) || job;`",
+      "severity": "minor"
+    },
+    {
+      "description": "_claim() does not call store.commit(), so DELIVERING state is never persisted to disk. A concurrent CLI status call against a FileStore will see the job as QUEUED/WAITING while delivery is in progress. This is intentionally at-least-once delivery but the implicit choice is undocumented in the code.",
+      "evidence": "worker.js _claim() (lines 58-67) \u2014 calls putJob but not commit(); intentional but not commented",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 30,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Well-crafted, dependency-free implementation of a durable local webhook queue. Architecture is clean with well-separated concerns: injected clock, transport, and store make all behavior fully deterministic and testable. Reliability contract (fail-closed state loading, atomic rename-based writes, synchronized claiming, persisted idempotency) is correctly implemented. Retry policy and job lifecycle transitions are correct by inspection. Minor papercuts: direct access to the store's internal .state property in the CLI breaks the store's abstraction, the README documents a non-existent opts parameter for buildStatus, and the near-identical _project/_rehydrate normalization logic duplicates about 12 lines of code. None of these affect production correctness; all are fixable in under 30 minutes.",
+  "would_ship": "minor_edits"
+}

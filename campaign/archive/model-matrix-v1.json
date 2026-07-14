@@ -1,0 +1,126 @@
+{
+  "schema_version": "1.0.0",
+  "campaign_id": "frontier-earned-cost-v1",
+  "replicate": 1,
+  "projects": [
+    "p1-ledger-lens",
+    "p2-webhook-workbench",
+    "p3-incremental-graph-debug",
+    "p4-browser-reconciliation"
+  ],
+  "ladders": [
+    {
+      "model": "gpt-5.6-sol",
+      "efforts": [
+        "minimal",
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "projects": [
+        "p1-ledger-lens",
+        "p2-webhook-workbench",
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "focal"
+    },
+    {
+      "model": "claude-opus-4.8",
+      "efforts": [
+        "low",
+        "medium",
+        "high",
+        "xhigh",
+        "max"
+      ],
+      "projects": [
+        "p1-ledger-lens",
+        "p2-webhook-workbench",
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "focal"
+    },
+    {
+      "model": "gpt-5.5",
+      "efforts": [
+        "medium",
+        "xhigh"
+      ],
+      "projects": [
+        "p1-ledger-lens",
+        "p2-webhook-workbench",
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "prior-generation baseline"
+    },
+    {
+      "model": "gpt-5.6-terra",
+      "efforts": [
+        "medium"
+      ],
+      "projects": [
+        "p1-ledger-lens",
+        "p2-webhook-workbench",
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "balanced baseline"
+    },
+    {
+      "model": "gpt-5.6-terra",
+      "efforts": [
+        "xhigh"
+      ],
+      "projects": [
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "hard-task sample"
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "efforts": [
+        "medium"
+      ],
+      "projects": [
+        "p1-ledger-lens",
+        "p2-webhook-workbench",
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "cost-efficient baseline"
+    },
+    {
+      "model": "gpt-5.6-luna",
+      "efforts": [
+        "xhigh"
+      ],
+      "projects": [
+        "p3-incremental-graph-debug",
+        "p4-browser-reconciliation"
+      ],
+      "classification": "hard-task sample"
+    }
+  ],
+  "first_attempt_cells": 64,
+  "excluded_settings": [
+    {
+      "setting": "none",
+      "reason": "Disables or minimizes reasoning rather than representing a provider-documented effort tier."
+    },
+    {
+      "setting": "ultra",
+      "reason": "Not exposed by Copilot CLI 1.0.71-0."
+    },
+    {
+      "setting": "minimal for Claude Opus 4.8",
+      "reason": "Anthropic documents low as the minimum effort level."
+    }
+  ],
+  "replication_policy": "After the complete first matrix, add two more attempts for article-critical cells, pass/fail instability, critical-failure disagreement, or adjacent efforts within five quality points."
+}

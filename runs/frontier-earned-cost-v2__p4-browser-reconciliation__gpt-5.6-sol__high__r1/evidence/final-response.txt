@@ -1,0 +1,10 @@
+Implemented resilient reconciliation in `automation/reconcile.js`: semantic locators, responsive overflow handling, amount-based decisions, idempotent skips, bounded UI waits, deterministic results, screenshots, traces, and failure diagnostics.
+
+Commands run:
+```bash
+npx playwright install chromium
+npm test
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 600x800 ...
+```
+
+`npm test` passes both acceptance and policy tests. Artifacts are in `artifacts/visible-run/`.

@@ -1,0 +1,3 @@
+Implemented strict UTF-8 CSV validation, Decimal/half-even currency reporting, filtering, deterministic text/JSON output, and negative-zero normalization. Updated README usage.
+
+**Commands run:** `python3 -m unittest discover -s tests -v`, `python3 -m compileall -q src`, focused CLI edge-case checks, and `git diff --check`. All 6 visible tests pass.

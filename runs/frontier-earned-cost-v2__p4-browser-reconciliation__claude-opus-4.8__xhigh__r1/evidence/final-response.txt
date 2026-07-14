@@ -1,0 +1,18 @@
+All scenarios pass. Rewrote `automation/reconcile.js` as a resilient Playwright workflow.
+
+**What it does**
+- Finds each case by ID via the search box (role `searchbox`) and its `Open case <ID>` button — never by row position, so virtualized/reordered rows are fine.
+- Reads Captured/Prior/Remaining/Requested amounts and the status via accessible names (`getByLabel`), decides approve iff `0 ≤ requested ≤ remaining`, else reject.
+- Enters the reason, clicks the action (inline button, or the **More actions** overflow menu on narrow viewports), confirms in the dialog, and auto-waits for the status flip + toast — no fixed sleeps, no `nth-child`, no test-ids.
+- Skips already-finalized cases (idempotent reruns).
+- Saves screenshot + trace and writes deterministic `results.json`; on failure saves diagnostics and exits non-zero.
+
+**Validated** (browser installed locally since this sandbox lacked it): default `npm test` ✔ (both acceptance + policy-lint), narrow 720×900 ✔, rerun idempotency ✔ (all skip), forced-failure ✔ (exit 1 + artifacts). No source/fixtures/config/deps changed.
+
+**Commands run**
+- `node --test tests/policy.lint.test.js`
+- `node node_modules/playwright-core/cli.js install chromium-headless-shell`
+- `npm test`
+- `node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4199 [--viewport 720x900] --artifacts <dir> --results <file>` (narrow, rerun, failure checks)
+
+Note: `list_apps`/computer-use window tools weren't exposed to me, so I inspected the dashboard through its source (which documents the stable accessible surface) and validated by running the workflow headlessly end-to-end.

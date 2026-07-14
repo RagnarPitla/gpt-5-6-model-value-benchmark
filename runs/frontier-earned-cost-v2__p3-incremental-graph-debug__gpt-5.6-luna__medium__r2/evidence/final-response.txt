@@ -1,0 +1,17 @@
+Repaired `engine.py` to provide:
+
+- Deterministic transitive reverse invalidation.
+- Shared concurrent flights by node/version.
+- Retryable exceptions without stranded flights.
+- Stable, thread-local cycle paths.
+- Version/revision validation before cache publication.
+- Safe graph mutation during evaluation.
+- Correct handling of removed nodes with attached engines.
+
+Commands run:
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Deterministic concurrency, mutation, caching, and removal checks
+- `PYTHONPATH=src python3 -m compileall -q src`
+
+All 23 visible tests pass.

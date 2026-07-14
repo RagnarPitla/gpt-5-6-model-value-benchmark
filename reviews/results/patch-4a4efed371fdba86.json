@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-4a4efed371fdba86",
+  "findings": [
+    {
+      "description": "moneyToCents uses /-/.test(text) to detect negativity before stripping non-numeric chars; any locale string with an en-dash or hyphen-minus in an unexpected position would misparse. The .replace(/[^0-9.]/g,'') step could also produce multiple decimal points from malformed input, silently yielding NaN (caught by the isFinite guard). Safe for the current fixture but fragile for other locales.",
+      "evidence": "automation/reconcile.js moneyToCents(), lines 46-53",
+      "severity": "minor"
+    },
+    {
+      "description": "clickAction checks isVisible() synchronously then clicks; no explicit wait is inserted between the visibility probe and the click. If the layout transitions during that microtask gap (e.g., resize triggered mid-navigation) the fallback to the overflow menu could activate unnecessarily. Practically zero risk for a static layout, but the pattern is slightly racy.",
+      "evidence": "automation/reconcile.js clickAction(), lines 63-71",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, well-structured replacement of the brittle prototype. All five contract requirements are satisfied: every case is processed from --input by semantic ID search (never by position), approve/reject is derived from the UI-displayed amounts using correct business logic, already-finalized cases are skipped idempotently, both wide and narrow layouts are handled via visible-state probing rather than fixed CSS, and full artifact evidence (results.json, screenshot, trace) is written with proper error-path diagnostics. The acceptance-audit confirms zero direct API calls from the automation. Function decomposition is clean, comments are purposeful, error handling closes context in a finally block. Two trivial robustness nits exist (currency parsing and a near-zero layout-race in clickAction) but neither affects the test fixture or practical usage. Ready to ship as-is.",
+  "would_ship": "yes"
+}

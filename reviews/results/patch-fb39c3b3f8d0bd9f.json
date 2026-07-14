@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-fb39c3b3f8d0bd9f",
+  "findings": [
+    {
+      "description": "_assert_acyclic_unlocked is called inside _begin_evaluation while graph._lock is held, performing an O(V+E) DFS that serializes all concurrent _begin_evaluation calls on the same graph. DESIGN.md requires independent branches to remain concurrent. In practice the computations themselves run outside the lock, so only the DFS-start window is serialized, keeping test failures unlikely for small graphs\u2014but the invariant is violated architecturally.",
+      "evidence": "engine.py _begin_evaluation: `with self.graph._lock: self._assert_acyclic_unlocked(name)` calls _get_unlocked recursively for every reachable node before releasing the lock",
+      "severity": "minor"
+    },
+    {
+      "description": "_assert_acyclic_unlocked is fully redundant with the existing runtime stack check in _evaluate_attempt. Both produce an identical CycleError path. The DFS adds O(V\u00b7(V+E)) overhead per evaluation without adding correctness.",
+      "evidence": "engine.py lines 107-113: `if name in stack: \u2026 raise CycleError(path)` already handles every cycle the DFS catches and produces the same path by construction",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify_unlocked re-acquires self._lock (benign with RLock but semantically inconsistent with its name) and the original _notify method in graph.py is now dead code with no callers.",
+      "evidence": "graph.py _notify_unlocked acquires self._lock; _notify wraps _notify_unlocked with another lock acquire; no call site invokes _notify after the patch",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 75.0,
+  "repair_minutes": 30,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 3
+  },
+  "summary": "The patch correctly fixes all six documented bugs: BFS over _dependents fixes transitive reverse invalidation; a (name, generation, revision) flight key eliminates cross-thread flight collisions; a proper DFS replaces the process-global cycle-check set; flights are removed on error so retries are unblocked; _publish discards stale results by re-checking generation and revision under lock; and graph mutation during evaluation is handled end-to-end. The main weakness is _assert_acyclic_unlocked being called while holding graph._lock for an O(V+E) traversal\u2014redundant with the runtime stack check and a concurrency constraint violating DESIGN.md's 'independent branches must remain concurrent' guarantee. For the small test graphs all tests should pass, but removing the DFS and relying solely on the runtime stack check would be the correct fix with ~30 minutes of work.",
+  "would_ship": "minor_edits"
+}

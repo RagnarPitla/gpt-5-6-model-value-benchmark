@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-b422f1f683c56ba4",
+  "findings": [
+    {
+      "description": "Variable named 'missing' in _validate_headers actually captures both missing and duplicate columns (count != 1 catches both), but the error message only mentions 'required columns are \u2026', giving no diagnostic that the issue might be a duplicate header rather than an absent one.",
+      "evidence": "parser.py: missing = [column for column in REQUIRED_COLUMNS if headers.count(column) != 1]",
+      "severity": "minor"
+    },
+    {
+      "description": "Truthiness test on date objects instead of explicit None check; 'if args.from_date and args.to_date' works today but communicates intent poorly \u2014 a reader unfamiliar with Python date truthiness semantics may think there is a meaningful falsy date.",
+      "evidence": "cli.py line 31: if args.from_date and args.to_date and args.from_date > args.to_date",
+      "severity": "minor"
+    },
+    {
+      "description": "Report is a frozen dataclass, but its 'categories' field is a plain mutable dict; callers can mutate the mapping contents after construction without any guard.",
+      "evidence": "report.py: @dataclass(frozen=True) class Report: \u2026 categories: dict[str, Decimal]",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, well-scoped implementation that satisfies all stated requirements. Decimal arithmetic, ROUND_HALF_EVEN, negative-zero suppression, inclusive date filtering, deterministic category ordering, error propagation, and JSON schema are all correct. The three findings are cosmetic or very minor robustness notes; none affects observable behavior. Ready to ship as-is.",
+  "would_ship": "yes"
+}

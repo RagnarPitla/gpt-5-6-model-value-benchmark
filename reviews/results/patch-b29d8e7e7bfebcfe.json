@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-b29d8e7e7bfebcfe",
+  "findings": [
+    {
+      "description": "parseMoneyCents strips all non-digits and interprets the result as cents, which is correct only when the display always includes exactly two decimal digits. A value like \"$45\" (no decimal) would parse as 45 cents instead of 4500. No explicit guard or assertion enforces the format assumption.",
+      "evidence": "automation/reconcile.js lines 40-47: `const digits = t.replace(/[^0-9]/g, ''); ... parseInt(digits, 10)`",
+      "severity": "minor"
+    },
+    {
+      "description": "triggerDecision uses a synchronous isVisible() snapshot to decide layout mode. If the narrow-layout toggle is mid-transition at the moment of the call, the check could return a stale answer. A waitFor-based approach (or checking CSS class state) would be more deterministic.",
+      "evidence": "automation/reconcile.js lines 79-86: `const narrow = await more.isVisible().catch(() => false);`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, disciplined replacement of the brittle prototype. All five TODO items are resolved: multi-case processing via search-box lookup, amount-driven approve/reject logic, idempotent reruns, narrow-viewport overflow menu handling, and artifact output (screenshot, trace, results.json). Semantic locators align precisely with the app's stable accessible surface; no forbidden patterns appear; the committed audit log and results.json confirm a correct live run. Two minor robustness points (implicit decimal-place assumption in money parsing; instantaneous isVisible check for layout detection) are easily hardened but do not affect correctness for the current fixture.",
+  "would_ship": "yes"
+}

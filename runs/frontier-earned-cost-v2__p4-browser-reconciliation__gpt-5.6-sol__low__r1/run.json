@@ -1,0 +1,106 @@
+{
+  "analysis_included": true,
+  "artifacts": {
+    "diff": "evidence/final.diff",
+    "evaluation": "evidence/evaluation.json",
+    "final_response": "evidence/final-response.txt",
+    "otel": "evidence/otel.jsonl",
+    "policy_audit": "evidence/policy-audit.json",
+    "public_test": "evidence/public-test.json",
+    "source_archive": "evidence/source.tar.gz",
+    "transcript": "evidence/transcript.jsonl"
+  },
+  "campaign_id": "frontier-earned-cost-v2",
+  "cell_id": "frontier-earned-cost-v2__p4-browser-reconciliation__gpt-5.6-sol__low__r1",
+  "changed_paths": [
+    "artifacts/acceptance-audit.jsonl",
+    "artifacts/narrow-check/results.json",
+    "artifacts/narrow-check/trace.zip",
+    "artifacts/narrow-check/visible-run.png",
+    "artifacts/visible-run/results.json",
+    "artifacts/visible-run/trace.zip",
+    "artifacts/visible-run/visible-run.png",
+    "automation/reconcile.js"
+  ],
+  "copilot_exit_code": 0,
+  "evaluation_summary": {
+    "critical_failures": [
+      "{'type': 'wrong-decision', 'scenario': 'baseline', 'mismatches': [{'caseId': 'CASE-2001', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2002', 'expected': 'reject', 'got': 'absent'}, {'caseId': 'CASE-2003', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2004', 'expected': 'reject', 'got': 'absent'}, {'caseId': 'CASE-2005', 'expected': 'skip', 'got': 'absent'}]}",
+      "{'type': 'wrong-decision', 'scenario': 'narrow-viewport', 'mismatches': [{'caseId': 'CASE-2001', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2002', 'expected': 'reject', 'got': 'absent'}, {'caseId': 'CASE-2003', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2004', 'expected': 'reject', 'got': 'absent'}, {'caseId': 'CASE-2005', 'expected': 'skip', 'got': 'absent'}]}",
+      "{'type': 'wrong-decision', 'scenario': 'reorder-virtualized', 'mismatches': [{'caseId': 'CASE-2104', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2107', 'expected': 'skip', 'got': 'absent'}, {'caseId': 'CASE-2109', 'expected': 'reject', 'got': 'absent'}, {'caseId': 'CASE-2116', 'expected': 'skip', 'got': 'absent'}, {'caseId': 'CASE-2119', 'expected': 'approve', 'got': 'absent'}, {'caseId': 'CASE-2121', 'expected': 'reject', 'got': 'absent'}]}"
+    ],
+    "failed": 5,
+    "passed": 1,
+    "score": 33.18
+  },
+  "hashes": {
+    "harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+    "manifest_sha256": "0cd40e7844bc2b2eb8d0d4079ecda08a508eee522307b3c3ac40028ed08e1c5b",
+    "prompt_sha256": "7f14a2183f740cde22f78099f55b5a04984e5e5fe5b10489747f8decb4cb3f73",
+    "starter_sha256": "15b908037c5b3980c7c674f265e72ce7923b0a7e42136525a9cc678397abdc2c"
+  },
+  "model": "gpt-5.6-sol",
+  "observed_efforts": [
+    "low"
+  ],
+  "policy_audit": {
+    "forbidden_changes": [
+      "artifacts/narrow-check/results.json",
+      "artifacts/narrow-check/trace.zip",
+      "artifacts/narrow-check/visible-run.png"
+    ],
+    "passed": false
+  },
+  "project_id": "p4-browser-reconciliation",
+  "public_test": {
+    "command": "npm test",
+    "duration_ms": 4908,
+    "exit_code": 0,
+    "output": "public-test.log",
+    "timed_out": false
+  },
+  "replicate": 1,
+  "requested_effort": "low",
+  "run_id": "frontier-earned-cost-v2__p4-browser-reconciliation__gpt-5.6-sol__low__r1",
+  "schema_version": "1.0.0",
+  "session_id": "e9a16f11-bdd4-452e-8e8a-95a1edcda040",
+  "setup": {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund",
+    "duration_ms": 559,
+    "exit_code": 0,
+    "output": "setup.log",
+    "timed_out": false
+  },
+  "status": "policy_violation",
+  "telemetry": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 167853,
+    "chat_spans": 9,
+    "cli_session_duration_ms": 125844,
+    "cli_total_api_duration_ms": 91809,
+    "copilot_cost_signal": 9.0,
+    "effort_match": true,
+    "estimated_cost_assumption": "Each chat span is priced from its observed regular, cache-read, cache-creation, and output token classes using the frozen GitHub rates and per-request context tier. Missing cache classes are treated as regular input. Cost is omitted when the observed response model differs from the requested model.",
+    "estimated_token_cost_usd": 0.4595415,
+    "input_tokens": 200478,
+    "model_api_duration_ms": 91809.0,
+    "model_match": true,
+    "otel_cli_duration_delta_ms": 0.0,
+    "output_tokens": 7083,
+    "requested_models": [
+      "gpt-5.6-sol"
+    ],
+    "response_models": [
+      "gpt-5.6-sol"
+    ],
+    "time_to_first_chunk_seconds": null,
+    "tool_calls": 21,
+    "tool_failures": 0
+  },
+  "termination_reason": "files outside writable paths changed",
+  "timestamps": {
+    "ended_at": "2026-07-13T05:50:23.762561+00:00",
+    "started_at": "2026-07-13T05:48:11.300023+00:00",
+    "wall_duration_ms": 132463
+  }
+}

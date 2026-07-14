@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-9d9ac1ab125a1943",
+  "findings": [
+    {
+      "description": "Jobs in DELIVERING state are permanently orphaned after a process restart. READY_STATES only includes QUEUED and WAITING, so a job persisted mid-delivery is never retried. This conflicts with the stated goal of surviving process restarts.",
+      "evidence": "worker.js line 13: `const READY_STATES = new Set([JOB_STATES.QUEUED, JOB_STATES.WAITING])`. Fix: in FileStore._rehydrate, reset DELIVERING \u2192 QUEUED (or add recovery logic on load).",
+      "severity": "minor"
+    },
+    {
+      "description": "cli.js accesses the internal store.state property directly, bypassing the store's clone-on-read contract. If buildStatus ever mutates data it would silently corrupt internal state.",
+      "evidence": "cli.js line 61: `const status = buildStatus(store.state, { storePath })`. Should use a store.getState() accessor or clone the state.",
+      "severity": "minor"
+    },
+    {
+      "description": "Job field normalization logic is duplicated between FileStore._project and FileStore._rehydrate (identical ?? defaults for all fields), increasing maintenance surface.",
+      "evidence": "store.js lines 97-112 (_project) and 130-144 (_rehydrate) contain identical field enumeration with the same default expressions.",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 45,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 3,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, well-structured implementation that correctly models the full lifecycle (enqueue, idempotency, delivery, retry scheduling, dead-lettering, atomic FileStore, injectable clock/transport). Naming, separation of concerns, and DI patterns are excellent. The primary gap is restart durability: jobs claimed (DELIVERING state) at process crash are permanently lost because the worker only considers QUEUED and WAITING as ready. Two additional housekeeping items (direct .state access in CLI and duplicated normalization logic) are low-risk but worth addressing before production hardening.",
+  "would_ship": "minor_edits"
+}

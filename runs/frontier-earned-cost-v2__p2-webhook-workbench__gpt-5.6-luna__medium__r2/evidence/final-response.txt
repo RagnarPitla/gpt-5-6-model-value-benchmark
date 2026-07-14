@@ -1,0 +1,8 @@
+Implemented durable delivery across queue, store, worker, schema, CLI, and README.
+
+Key changes include restart-safe idempotency/history, atomic FileStore replacement, correct retry policy and backoff, dead-lettering, FIFO reservations, concurrency protection, and deterministic status JSON.
+
+Commands run:
+- `npm test`
+- Custom durability/concurrency/policy checks
+- `node src/cli.js status --store ...`

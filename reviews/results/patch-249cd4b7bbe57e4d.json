@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-249cd4b7bbe57e4d",
+  "findings": [
+    {
+      "description": "`linkIdempotency` uses `Object.defineProperty` where a plain property assignment (`this.state.idempotency[key] = id`) would be identical in behaviour and far more readable.",
+      "evidence": "src/store.js: `linkIdempotency` method, lines 43-51 in final file",
+      "severity": "minor"
+    },
+    {
+      "description": "A job left in the `delivering` state after a crash (i.e. after `_claim` commits but before `_deliver` commits the final result) is permanently orphaned: `tick()` only picks up `queued` and `waiting` jobs, so no recovery path exists. The task does not require it, but it is a silent data hazard worth documenting.",
+      "evidence": "src/worker.js: `tick()` filter `job.state === JOB_STATES.QUEUED || job.state === JOB_STATES.WAITING`; `_claim` commits before async delivery begins",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, well-executed completion of all eight stated requirements. Idempotency deduplication is correct in-process and across restarts; full job state (attempts, history, deadLetter) is now persisted; the FileStore performs atomic rename via a sequenced temp file and validates state on both load and commit; retry classification correctly adds 408 and 429; the backoff uses the specified 1s/2s/4s schedule via RETRY_SCHEDULE_MS[attempts-1]; dead-lettering triggers after four total failed attempts; claim-before-deliver prevents concurrent double-delivery; FIFO tie-breaking is restored; and CLI status sanitises error strings. The dependency-injection architecture is fully preserved and no new packages are added. Two minor issues: a needlessly verbose `Object.defineProperty` call in `linkIdempotency`, and the absence of any recovery for a job stranded in `delivering` after a mid-delivery crash (undocumented but not required by the task). Neither warrants blocking shipment.",
+  "would_ship": "yes"
+}

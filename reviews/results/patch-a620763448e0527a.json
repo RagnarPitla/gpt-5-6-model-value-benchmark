@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-a620763448e0527a",
+  "findings": [
+    {
+      "description": "`_assert_acyclic` (O(N+E) DFS) is called on every public `evaluate` call including each call inside `evaluate_many`. For hot-path or large-graph usage this adds significant overhead, especially since `_evaluate`'s per-thread stack already catches same-thread cycles.",
+      "evidence": "engine.py line 41-43: `evaluate` calls `_assert_acyclic` then `_evaluate`; `_evaluate` itself also has in-stack cycle detection at lines 81-84.",
+      "severity": "minor"
+    },
+    {
+      "description": "`_locked_snapshot` holds the graph lock for the entire body of each `with self.graph._locked_snapshot(name) as spec:` block, including the inner `with self._lock:` acquisition. The name implies a snapshot taken atomically, not a lock held across caller logic. This is intentional (prevents TOCTOU between spec read and flight creation) but the semantics are non-obvious and create contention on the graph lock for all branches sharing a graph.",
+      "evidence": "graph.py lines 101-104; engine.py lines 88-101 and 122-135.",
+      "severity": "minor"
+    },
+    {
+      "description": "Non-owner threads that join a failed flight re-raise the identical exception object that the owner raised. The shared object is fine for read-only inspection but if any caller mutates exception state (e.g. adds `__context__`), all waiters see the mutation. No comment documents the intent.",
+      "evidence": "engine.py lines 106-107: `raise flight.error`.",
+      "severity": "minor"
+    },
+    {
+      "description": "Cross-thread wait-cycle detection in `_wait_for_flight` is complex: it walks the `_waiting` chain, then conditionally calls `_assert_acyclic` (which may not find a cycle if the graph mutated), then falls through to a manual `CycleError` construction whose path (`self._local.stack + root`) may differ from what `_assert_acyclic` would produce. The two code paths are hard to reason about together.",
+      "evidence": "engine.py lines 143-167.",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 25,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "The patch is a thorough, well-structured repair of all six documented bugs: transitive invalidation now correctly walks reverse dependents via BFS, the flight key is (name, generation) enabling cross-thread sharing, cycle detection uses proper per-thread DFS with no global state, errors clear their flight allowing retry, a post-compute generation+revision check discards results made stale by concurrent mutation, and graph mutations call _notify inside the lock ensuring atomicity with cache invalidation. Lock ordering (graph \u2192 engine) is consistent throughout, preventing deadlock. The BFS invalidation order is deterministic and registration-ordered. All required scenarios appear correctly handled by inspection. Minor issues: per-evaluate _assert_acyclic overhead, the non-obvious hold-across-body semantics of _locked_snapshot, shared error objects across waiting threads, and the hard-to-follow cross-thread cycle fallback code each deserve a clarifying comment or lightweight refactor, but none block shipping.",
+  "would_ship": "minor_edits"
+}

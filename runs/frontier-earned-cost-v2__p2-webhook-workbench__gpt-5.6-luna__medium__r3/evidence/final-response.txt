@@ -1,0 +1,13 @@
+Implemented durable delivery across queue, store, worker, and CLI:
+
+- Persistent idempotency and full attempt history
+- Atomic file-store replacement with validation
+- Correct retry classification and 1s/2s/4s backoff
+- Dead-lettering after four retryable failures
+- Concurrent-delivery protection and FIFO ordering
+- Deterministic, path-free status JSON
+
+Commands run:
+
+- `npm test`
+- Additional focused edge-case checks for restart, retries, dead-lettering, FIFO, and concurrency

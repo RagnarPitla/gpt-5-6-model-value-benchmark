@@ -1,0 +1,10 @@
+Implemented resilient UI-only Playwright reconciliation in `automation/reconcile.js`, including semantic case lookup, amount-based decisions, narrow-layout menus, dialogs/toasts, idempotent skips, deterministic results, screenshots, and traces.
+
+Validation passed with `npm test`; narrow viewport and rerun checks also passed. Artifacts are in `artifacts/visible-run/`.
+
+Commands run:
+```bash
+npm exec --offline playwright install chromium
+npm test
+node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 --viewport 640x800 --artifacts artifacts/narrow-run --results artifacts/narrow-run/results.json
+```

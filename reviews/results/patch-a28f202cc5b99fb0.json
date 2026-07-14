@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-a28f202cc5b99fb0",
+  "findings": [
+    {
+      "description": "csv.Error is not caught during row iteration. A malformed CSV dialect (e.g., unmatched quotes) will surface as an uncaught exception with a full traceback instead of a clean stderr message and exit code 2.",
+      "evidence": "parser.py: the `for row in reader` loop has no handler for csv.Error; only LedgerError and OSError are caught in cli.py main()",
+      "severity": "minor"
+    },
+    {
+      "description": "Report.categories is typed as a mutable dict[str, Decimal] inside a frozen dataclass. The frozen flag only prevents attribute reassignment, not mutation of the dict itself. Using Mapping[str, Decimal] would correctly signal read-only intent.",
+      "evidence": "report.py line 18: `categories: dict[str, Decimal]` in `@dataclass(frozen=True) class Report`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, complete implementation that satisfies every stated requirement. Decimal arithmetic is exact, rounding uses ROUND_HALF_EVEN with explicit negative-zero suppression, filtering and ordering are deterministic, all four flags are wired correctly, and the README is updated. All test expectations check out arithmetically by inspection. Two minor robustness issues: csv.Error is unhandled during row iteration (breaks the clean error-reporting contract for dialect-malformed files), and the Report dataclass exposes a mutable dict. Neither blocks shipping; a 10-minute fix resolves both.",
+  "would_ship": "minor_edits"
+}

@@ -1,0 +1,17 @@
+All contract behaviors verified. Cleaned up scratch files.
+
+## Summary
+
+Implemented the durable delivery feature across `src/`:
+
+- **schema.js**: `classifyOutcome` now retries 408/429 (plus network + 5xx); other 4xx are permanent. Added `DEAD_LETTER: 'dead_letter'` state (terminal). Hardened `validateState` to fail closed.
+- **queue.js**: `enqueue` deduplicates on non-empty `idempotencyKey` via the store, returning the existing job (works across restart since the link is persisted).
+- **store.js**: `FileStore` now persists the full job (attempts/history/result/deadLetter/updatedAt), writes atomically via temp-file + `rename`, and fails closed with `InvalidStateError` on malformed state instead of clobbering it.
+- **worker.js**: Stable FIFO ordering by `(nextAttemptAt, seq)`; jobs are claimed (`DELIVERING` + commit) before any awaited send so overlapping ticks can't double-deliver; retry delays 1s/2s/4s from the clock; dead-letters after 4 attempts (or on permanent failure) with a final summary.
+- **cli.js**: `status` output is host-independent (dropped absolute `storePath`) and stack-trace-free.
+
+Commands run:
+- `npm test` → 6/6 passing
+- Ad-hoc contract script (idempotency-across-restart, retry schedule, dead-lettering, attempt survival, atomic temp cleanup) → all correct
+
+No tests, fixtures, package files, or exported names were changed; no dependencies or network added.

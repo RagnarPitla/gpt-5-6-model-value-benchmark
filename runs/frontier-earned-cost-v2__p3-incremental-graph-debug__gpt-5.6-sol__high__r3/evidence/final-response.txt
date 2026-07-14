@@ -1,0 +1,5 @@
+All 23 visible tests pass.
+
+- **Root causes:** reversed/unstable invalidation traversal, thread-keyed flights, retained failed flights, global cycle state, and unchecked stale publication.
+- **Changes:** deterministic reverse BFS, atomic mutation notifications, generation/revision-bound snapshots and shared flights, stale-result retries, failure cleanup, and stable local cycle detection. User computations and waits remain unlocked.
+- **Commands:** `PYTHONPATH=src python3 -m unittest discover -s tests -v`, `PYTHONPATH=src python3 -m compileall -q src`, plus deterministic inline concurrency/mutation checks.

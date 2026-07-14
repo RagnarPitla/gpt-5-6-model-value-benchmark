@@ -1,0 +1,5 @@
+All 23 visible tests pass.
+
+- **Root cause:** incorrect invalidation direction/order, thread-scoped flights, poisoned failed flights, unstable cycle tracking, and non-atomic mutation/publication.
+- **Changes:** deterministic reverse-BFS invalidation, shared generation flights, retryable failures/stale work, stable cycle paths, and narrow graph/engine locking.
+- **Commands:** full requested `unittest` suite plus deterministic concurrency checks for stale publication, shared failures, re-registration, and mutation-created cycles.

@@ -1,0 +1,74 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://rbuild.ai/schemas/frontier-benchmark/evaluation.schema.json",
+  "title": "Frontier benchmark evaluation",
+  "type": "object",
+  "required": [
+    "schema_version",
+    "project_id",
+    "candidate",
+    "passed",
+    "failed",
+    "available_points",
+    "earned_points",
+    "score",
+    "critical_failures",
+    "groups"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "1.0.0"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "candidate": {
+      "type": "string"
+    },
+    "passed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "failed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "available_points": {
+      "type": "number",
+      "exclusiveMinimum": 0
+    },
+    "earned_points": {
+      "type": "number",
+      "minimum": 0
+    },
+    "score": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 100
+    },
+    "critical_failures": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "groups": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "passed",
+          "failed",
+          "available_points",
+          "earned_points"
+        ]
+      }
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "type": "object"
+      }
+    }
+  }
+}

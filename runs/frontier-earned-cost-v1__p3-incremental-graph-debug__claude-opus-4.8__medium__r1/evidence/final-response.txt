@@ -1,0 +1,22 @@
+All 23 tests pass deterministically across 5 runs, plus focused concurrency checks. Done.
+
+## Root-cause summary
+Five defects in `src/incremental_graph/engine.py`:
+
+1. **`invalidate` walked dependencies, not reverse dependents** — invalidation never propagated to transitive consumers, and order wasn't BFS registration order.
+2. **Flights keyed by `(thread_id, name)`** — concurrent callers each computed their own copy instead of sharing one computation.
+3. **Failed flights were left in place** — a cached exception poisoned all future retries.
+4. **Results published without re-checking generation** — a mutation landing while a node computed could publish a value derived from an obsolete dependency version.
+5. **Cycle detection via a process-global `set`** — non-thread-safe and produced a sorted, wrong path (e.g. `('c','b','a','a')`).
+
+## Changes made (`engine.py` only)
+- `invalidate` now does BFS over `graph.dependents`, sorted by registration order, deduped via a visited set → deterministic `("source","double","display")` / `("root","zeta","alpha","final")`.
+- Flights keyed by `name` and matched on `generation` so all concurrent callers of a valid version share one computation.
+- On exception the flight is removed (result not cached) so the next call retries.
+- After compute, publish happens under the lock only if the captured generation still matches; otherwise the result is discarded, waiters are signalled to retry (`retry` flag), and the owner recomputes in a loop.
+- Removed the global-set `_assert_acyclic`; cycles are detected via the existing thread-local stack, yielding the complete stable path `("a","c","b","a")`.
+- Locks are held only for short bookkeeping — user computes and waits happen outside the lock, keeping independent branches/graphs concurrent; no sleeps or new dependencies.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` (23 passed; run 5× → all OK)
+- Focused deterministic script (obsolete-in-flight retry, 50× shared-once concurrency, diamond, independent graphs, 16-thread cycle-path stability) → all passed.

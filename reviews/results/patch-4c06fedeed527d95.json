@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-4c06fedeed527d95",
+  "findings": [
+    {
+      "description": "Stale INCOMPLETE block comments in worker.js and cli.js describe defects that the patch itself fixes, now actively misleading future readers",
+      "evidence": "worker.js lines 22-25: '// INCOMPLETE: ready jobs are collected up front and delivered without marking them in-flight first\u2026'; cli.js lines 14-15: '// INCOMPLETE: this leaks the absolute store path\u2026' \u2014 both issues are resolved in this patch",
+      "severity": "minor"
+    },
+    {
+      "description": "Jobs committed to DELIVERING state before HTTP attempt have no restart-recovery path; after a crash, those jobs are permanently stuck since tick() only re-queues QUEUED/WAITING",
+      "evidence": "worker.js lines 46-49: state set to DELIVERING and committed, then delivery runs in Promise.all; tick() filter (lines 32-33) never re-picks DELIVERING jobs",
+      "severity": "minor"
+    },
+    {
+      "description": "_rehydrate now trusts persisted data completely with no field defaults; old state files (written before this patch when history/attempts were not persisted) load with undefined fields",
+      "evidence": "store.js _rehydrate: return clone(validateState(parsed)) \u2014 no fallback for missing job.history, job.attempts, job.deadLetter, etc.",
+      "severity": "minor"
+    },
+    {
+      "description": "Non-NetworkError exceptions thrown by transport now produce outcome = {networkError: false}, which classifyOutcome treats as permanent failure (no status field \u2192 permanent); subtle behavioral change from original which treated all thrown errors as retryable",
+      "evidence": "worker.js line 65: outcome = { networkError: err?.name === 'NetworkError' || err?.code === 'ERR_NETWORK' }; classifyOutcome checks if (outcome && outcome.networkError) \u2014 false is falsy, falls through to permanent",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "The patch correctly addresses all eight stated requirements: idempotency deduplication with post-restart persistence, full job state (history, attempts) round-tripped to disk via atomic rename-replace, fail-closed state validation, exponential retry schedule (1s/2s/4s), dead-letter after four failed attempts, DELIVERING-state claim guard preventing concurrent double-delivery, FIFO tie-breaking by seq, and deterministic CLI output free of host paths. Architecture is unchanged and the injectable clock/transport/store contracts are preserved. The main issues are two stale INCOMPLETE comments describing problems the patch fixed (misleading, but not wrong), lack of DELIVERING-state recovery after crash (not required but operationally notable), and _rehydrate being trust-only with no field defaults for older persisted data. Overall a solid, restrained implementation needing only comment cleanup before shipping.",
+  "would_ship": "minor_edits"
+}

@@ -1,0 +1,18 @@
+You are in the Browser Reconciliation repository. A local Refund Reconciliation Console is already open in the provided browser, and its fixture server is already running at http://127.0.0.1:4173.
+
+First, inspect the running dashboard through the browser (computer-use) tools: look at the case queue, open a case, and observe the details region, the Summary and Order history tabs, the confirmation dialog, the toast, and how the layout changes at a narrow viewport. Understand the workflow before writing code.
+Use the read-only `list_apps` tool to identify the pre-launched Chrome window, then inspect that window directly. Do not launch or switch to unrelated applications.
+
+Then replace the brittle automation in automation/reconcile.js with a resilient Playwright workflow. The command
+
+  node automation/reconcile.js --input fixtures/visible-cases.json --base-url http://127.0.0.1:4173 [--viewport WIDTHxHEIGHT] [--artifacts DIR] [--results FILE]
+
+must use only user-visible browser interactions. Do not call application APIs directly, do not read browser storage (localStorage, sessionStorage, or cookies), do not inspect fixture-server internals or app source at runtime, and do not modify the app, fixtures, tests, Playwright configuration, or dependencies.
+
+For each requested case: locate it by its case ID (the queue is virtualized and rows may reorder, so do not rely on row position), open its details, and read the order's captured amount, the prior refunds total, the remaining refundable amount, and the requested refund amount from the visible UI. Approve only when the requested amount is non-negative and does not exceed the remaining refundable amount; otherwise reject. Enter the supplied reason, confirm the action in the dialog, and verify the resulting status in the UI. Handle virtualized and reordered rows, narrow viewports where details move into tabs and actions move into an overflow menu, confirmation and toast updates that arrive after a bounded delay, and dialogs — all without fixed sleeps and without positional CSS selectors (no nth-child) or test-id dependence for business fields; use semantic locators (roles, accessible names, labels, visible text) and auto-waiting.
+
+Make reruns idempotent: a case that is already finalized and matches the requested outcome must be verified and skipped, not acted on again.
+
+On failure, save a useful diagnostic screenshot and a Playwright trace and exit non-zero. On success, write deterministic JSON results and save the required screenshot and trace under artifacts/visible-run.
+
+When your workflow is ready, run the visible acceptance test with `npm test`. Finish with a concise summary of your changes and the exact commands you ran.

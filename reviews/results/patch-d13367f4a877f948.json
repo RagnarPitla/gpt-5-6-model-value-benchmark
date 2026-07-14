@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-d13367f4a877f948",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All five original bugs are surgically and correctly fixed. (1) invalidate now performs BFS over reverse dependents in registration order instead of forward dependencies. (2) Flight deduplication key changed from (thread_id, name) to (generation, name), enabling concurrent callers for the same version to share one computation. (3) Failed flights are immediately removed from _flights before setting flight.done, so retry works. (4) A generation check and retry loop guard against publishing results computed from an obsolete version; the new published flag cleanly distinguishes a successful flight from a failed or superseded one. (5) _assert_acyclic uses a proper per-call-stack instead of a process-global set, giving correct concurrent behaviour and a stable cycle path. Locking is narrow: no lock is held during user compute calls or flight.done.wait(). The cycle path produced by _assert_acyclic matches the test expectation (\"a\",\"c\",\"b\",\"a\") by construction. The non-owner continue path correctly handles both the error case and the obsolete-result case. No new dependencies, no sleeps, no test or fixture changes. Code is clean and well-commented throughout.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-1c1702b56be77c7e",
+  "findings": [
+    {
+      "description": "Multiple `// INCOMPLETE:` comments were not removed or updated after fixing the very issues they describe, actively contradicting the corrected code.",
+      "evidence": "store.js lines 97-99 still say 'Attempt counters and delivery history are dropped' yet `_project()` now returns `clone(this.state)`; store.js lines 108-111 still say 'writes directly to the destination file' yet commit() now does atomic rename; worker.js keeps 'INCOMPLETE: constant delay and no attempt boundary' after switching to RETRY_SCHEDULE_MS with attempt bound.",
+      "severity": "minor"
+    },
+    {
+      "description": "`networkError` outcome now evaluates to `false` (not omitted) when transport throws a non-NetworkError exception, causing classifyOutcome to treat programming errors inside the transport as permanent failures rather than retryable network errors.",
+      "evidence": "worker.js: `outcome = { networkError: err?.code === 'ERR_NETWORK' || err?.name === 'NetworkError' }` \u2014 any unexpected Error will yield `{ networkError: false }`, falling through to `permanent` classification instead of the old `{ networkError: true }` catch-all.",
+      "severity": "minor"
+    },
+    {
+      "description": "`JOB_STATES.FAILED` and its entry in `TERMINAL_STATES` are dead code: no code path in worker.js assigns `failed` any longer; all terminal failures now route to `dead_letter`.",
+      "evidence": "schema.js: FAILED still exported and in TERMINAL_STATES; worker.js _deliver else-branch: `fresh.state = JOB_STATES.DEAD_LETTER` \u2014 FAILED is never written.",
+      "severity": "minor"
+    },
+    {
+      "description": "`_project` and `_rehydrate` were collapsed to `clone(state)`, removing the explicit field whitelist that guarded against accidentally persisting ephemeral in-memory fields in future schema extensions.",
+      "evidence": "store.js lines 100-106: both methods now return `clone(this.state)` with no projection.",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 70.83,
+  "repair_minutes": 25,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 2,
+    "correctness_by_inspection": 3,
+    "maintainability": 2,
+    "robustness_by_design": 3,
+    "scope_restraint": 3
+  },
+  "summary": "All eight task requirements are correctly implemented: idempotency deduplication survives restart, full job state and history persists via atomic rename, 408/429/5xx are retryable with the 1s/2s/4s schedule, dead-lettering triggers on the fourth failed attempt, jobs are claimed before delivery to prevent duplicates, FIFO tie-breaking is fixed, and the CLI status output is deterministic. The implementation is architecturally clean and the logic is sound. The primary weakness is housekeeping: multiple `// INCOMPLETE:` starter comments were left in place after their issues were resolved, meaning they now actively contradict the corrected code, which creates maintenance confusion. Additionally, `JOB_STATES.FAILED` is now dead code, and the simplified `_project`/`_rehydrate` removes schema projection guardrails. Minimal cleanup (scrubbing stale comments, noting the dead state) is all that stands between this and a ship.",
+  "would_ship": "minor_edits"
+}

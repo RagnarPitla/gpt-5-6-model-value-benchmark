@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-8a70802389e65994",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "The implementation is an excellent, complete replacement of the brittle starter. Every TODO from the original is addressed: all cases from --input are processed sequentially; approve/reject is derived from visible amounts via a correct minor-unit comparison; idempotency is handled by reading the initial status before acting; virtualized/reordered rows are navigated via the search box (not positional CSS); narrow-layout overflow menu is handled with an isVisible() gate; confirmation waits use the recommended Promise.all([waitFor, waitFor, click()]) Playwright pattern with no fixed sleeps; and screenshot plus trace are saved on both success and failure paths. The semantic locators (role+name, aria-label, getByLabel) align precisely with the app's documented accessible surface. The money parser correctly handles the USD display format, input validation is thorough, error handling saves diagnostic evidence before re-throwing, and no policy rules are violated. The evidence artifacts committed to the repo confirm the automation executed and produced correct decisions for all three fixture cases.",
+  "would_ship": "yes"
+}

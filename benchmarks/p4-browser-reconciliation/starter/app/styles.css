@@ -1,0 +1,197 @@
+:root {
+  --bg: #f5f6f8;
+  --panel: #ffffff;
+  --ink: #1d2330;
+  --muted: #5b6472;
+  --line: #d9dee6;
+  --accent: #2563a8;
+  --ok: #1f7a4d;
+  --bad: #a3341f;
+  --pending: #8a6d1a;
+}
+
+body[data-theme='dark'] {
+  --bg: #14181f;
+  --panel: #1e242e;
+  --ink: #eef1f5;
+  --muted: #9aa5b3;
+  --line: #333c48;
+  --accent: #5ea0e0;
+  --ok: #52c48a;
+  --bad: #e08571;
+  --pending: #d4b45c;
+}
+
+body[data-theme='contrast'] {
+  --bg: #000000;
+  --panel: #0a0a0a;
+  --ink: #ffffff;
+  --muted: #e6e6e6;
+  --line: #ffffff;
+  --accent: #ffd400;
+  --ok: #00ff88;
+  --bad: #ff5555;
+  --pending: #ffd400;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+}
+
+.app-header {
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.app-header h1 { margin: 0; font-size: 20px; }
+.tagline { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 380px) 1fr;
+  gap: 16px;
+  padding: 16px 24px;
+}
+
+.queue, .detail {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 12px;
+}
+
+.queue-toolbar { display: flex; flex-direction: column; gap: 4px; margin-bottom: 8px; }
+.search-label { font-size: 12px; color: var(--muted); }
+#case-search {
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+
+.case-list {
+  position: relative;
+  height: 360px;
+  overflow-y: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+.case-viewport { position: relative; width: 100%; }
+.case-row {
+  position: absolute;
+  left: 0; right: 0;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-bottom: 1px solid var(--line);
+  background: var(--panel);
+}
+.case-row .cid { font-weight: 600; font-size: 13px; min-width: 90px; }
+.case-row .cust { color: var(--muted); font-size: 13px; flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.case-row .amt { font-variant-numeric: tabular-nums; font-size: 13px; }
+
+.status-badge {
+  font-size: 11px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+}
+.status-Pending { color: var(--pending); }
+.status-Approved { color: var(--ok); }
+.status-Rejected { color: var(--bad); }
+
+.open-btn, button.action, .menu-btn, .dialog button {
+  font: inherit;
+  cursor: pointer;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  color: var(--ink);
+  border-radius: 6px;
+  padding: 6px 12px;
+}
+.open-btn { padding: 4px 10px; font-size: 12px; }
+button.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+
+.detail-empty { color: var(--muted); }
+
+.detail-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+.detail-head h2 { margin: 0; font-size: 17px; }
+
+.tablist { display: flex; gap: 4px; margin: 12px 0 8px; border-bottom: 1px solid var(--line); }
+.tab {
+  font: inherit; cursor: pointer; border: none; background: none; color: var(--muted);
+  padding: 8px 12px; border-bottom: 2px solid transparent;
+}
+.tab[aria-selected='true'] { color: var(--ink); border-bottom-color: var(--accent); }
+
+.metric-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 16px; margin: 8px 0; }
+.metric { display: flex; flex-direction: column; gap: 2px; padding: 6px 0; }
+.metric-label { font-size: 12px; color: var(--muted); }
+.metric-value { font-size: 15px; font-variant-numeric: tabular-nums; }
+
+.history-list { list-style: none; margin: 0; padding: 0; }
+.history-list li { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--line); font-size: 13px; }
+.history-empty { color: var(--muted); font-size: 13px; }
+
+.reason-field { display: flex; flex-direction: column; gap: 4px; margin: 12px 0; }
+.reason-field label { font-size: 12px; color: var(--muted); }
+.reason-field textarea {
+  min-height: 60px; padding: 8px; border-radius: 6px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink); font: inherit; resize: vertical;
+}
+
+.actions { display: flex; gap: 8px; align-items: center; }
+.finalized-note { color: var(--muted); font-size: 13px; font-style: italic; }
+
+.overflow { position: relative; }
+.menu { position: absolute; right: 0; top: calc(100% + 4px); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; min-width: 160px; z-index: 5; padding: 4px; }
+.menu[hidden] { display: none; }
+.menu button { display: block; width: 100%; text-align: left; border: none; background: none; padding: 8px 10px; }
+.menu button:hover { background: var(--bg); }
+
+/* Actions overflow menu and detail tabs are only used in narrow layout. */
+.overflow { display: none; }
+.tablist { display: none; }
+.metric-panel[hidden], .history-panel[hidden] { display: block; }
+
+body.narrow .tablist { display: flex; }
+body.narrow .metric-panel[hidden], body.narrow .history-panel[hidden] { display: none; }
+body.narrow .inline-actions { display: none; }
+body.narrow .overflow { display: block; }
+
+.error-banner {
+  margin: 8px 0; padding: 10px 12px; border-radius: 6px;
+  border: 1px solid var(--bad); color: var(--bad); background: rgba(163,52,31,0.08);
+  font-size: 13px;
+}
+
+.toast-region { position: fixed; right: 16px; bottom: 16px; display: flex; flex-direction: column; gap: 8px; z-index: 20; }
+.toast {
+  background: var(--panel); border: 1px solid var(--line); border-left: 4px solid var(--accent);
+  padding: 10px 14px; border-radius: 6px; font-size: 13px; box-shadow: 0 4px 14px rgba(0,0,0,0.12);
+}
+
+.dialog-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,0.35);
+  display: flex; align-items: center; justify-content: center; z-index: 30;
+}
+.dialog {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px;
+  padding: 20px; width: min(420px, 92vw);
+}
+.dialog h3 { margin: 0 0 8px; font-size: 16px; }
+.dialog p { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+.dialog .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: 1fr; }
+}

@@ -1,0 +1,68 @@
+{
+  "schema_version": "1.0.0",
+  "detected_at": "2026-07-13T05:15:38Z",
+  "original_campaign_id": "frontier-earned-cost-v1",
+  "corrected_campaign_id": "frontier-earned-cost-v2",
+  "status": "quarantined_and_corrected_freeze_created",
+  "cause": "Pre-freeze baseline tests wrote runtime artifacts into two starter directories.",
+  "affected_projects": {
+    "p2-webhook-workbench": {
+      "contaminating_paths": [
+        "test/.tmp/case-21235-1/state.json",
+        "test/.tmp/case-21235-2/state.json",
+        "test/.tmp/case-74761-1/state.json",
+        "test/.tmp/case-74761-2/state.json"
+      ],
+      "risk": "Test-state files were visible to models and were rewritten by model-run tests, causing false policy violations."
+    },
+    "p4-browser-reconciliation": {
+      "contaminating_paths": [
+        "artifacts/acceptance-audit.jsonl"
+      ],
+      "risk": "The audit log exposed application API routes and a prior decision flow, weakening the computer-use inspection task."
+    }
+  },
+  "unaffected_projects": [
+    "p1-ledger-lens",
+    "p3-incremental-graph-debug"
+  ],
+  "starter_hash_comparison": {
+    "p1-ledger-lens": {
+      "v1": "319cda368d4aa5ba0d5356b406a4f3bccf201ae75956f24333304a862b2b7c1c",
+      "v2": "319cda368d4aa5ba0d5356b406a4f3bccf201ae75956f24333304a862b2b7c1c",
+      "changed": false
+    },
+    "p2-webhook-workbench": {
+      "v1": "f71c307161fcc59e4e65d306456a44879b7973c0662a1c3cfce777e87496c508",
+      "v2": "94899c23b67407c680811ff84a135663107c18ccbc3ce8ef2aca9a2f6ec547c1",
+      "changed": true
+    },
+    "p3-incremental-graph-debug": {
+      "v1": "7e4586263c1c15a266637c8f5823c7b0d95e7803eab0cdc66fb4b1770b366b94",
+      "v2": "7e4586263c1c15a266637c8f5823c7b0d95e7803eab0cdc66fb4b1770b366b94",
+      "changed": false
+    },
+    "p4-browser-reconciliation": {
+      "v1": "e181fb128e27b9dc78cc57765b51595b7e62742e8ca5ea2935c28c3147920d95",
+      "v2": "15b908037c5b3980c7c674f265e72ce7923b0a7e42136525a9cc678397abdc2c",
+      "changed": true
+    }
+  },
+  "quarantined_attempt_count": 32,
+  "quarantine_path": "runs/quarantine-contaminated/",
+  "preserved_inputs": {
+    "matrix": "campaign/archive/model-matrix-v1.json",
+    "freeze": "campaign/archive/freeze-v1-contaminated.json",
+    "execution": "campaign/archive/campaign-execution-v1-initial.json"
+  },
+  "original_harness_sha256": "63b64eb95de29d248f723c29c2bf06125eb3dc92cb41bd4c5612cd24e4961324",
+  "corrected_harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+  "remediation": [
+    "Preserve all original attempts outside normal analysis discovery.",
+    "Use a distinct v2 campaign and unique run IDs for corrected attempts.",
+    "Remove generated starter artifacts.",
+    "Ignore exact .tmp runtime directories in hashing, snapshots, diffs, and policy audits.",
+    "Retain genuine model-created temporary files such as automation/.reconcile.tmp as policy evidence.",
+    "Rerun every P2 and P4 first-attempt cell."
+  ]
+}

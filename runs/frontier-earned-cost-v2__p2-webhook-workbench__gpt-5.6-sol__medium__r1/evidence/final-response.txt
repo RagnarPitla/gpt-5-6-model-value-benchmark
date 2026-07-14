@@ -1,0 +1,3 @@
+Implemented durable webhook delivery: restart-safe idempotency/history, atomic file replacement, retry classification and 1s/2s/4s backoff, dead-lettering, FIFO concurrent processing, and deterministic CLI status.
+
+**Commands run:** `npm test`, `node --check src/*.js`, focused Node durability/concurrency checks, and `node src/cli.js status --store <path>`. All passed.

@@ -1,0 +1,18 @@
+{
+  "README.md": "bf1a7fe75b1738cf96209bd6f824be34d5414f7ba34b666fbbf58b09a9a265a1",
+  "app/app.js": "fe15d539b454fe7ffa0046211c8c7180ff61431c0e00b1be00e3c64a6a01cf23",
+  "app/index.html": "a5d02501dbaac81cfb49e342859b3148e1aec2f73bc0bdb176fbc4b83a3b1150",
+  "app/styles.css": "d103e5040ce54abee8868c942c91f0acb54ddbf31e0f270df06654040e245511",
+  "artifacts/visible-run/.gitkeep": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+  "automation/reconcile.js": "d0e2ff6932530bac7ccfc040602dd4273ac5612d0cbe85ea14976057abc94d24",
+  "fixtures/seed.visible.json": "cc5bb5ef25a688c89d75fc396055a64c11d866d316a498cce8d5c96c8430548f",
+  "fixtures/server.js": "7e7baeda72c9c211876edabe858047766eb199a551d87254a7ad2333e39334ee",
+  "fixtures/visible-cases.json": "d9a983890acd2bde2e302762b8dd40f506f938eb1bf8130b56f5621a001c02c8",
+  "package-lock.json": "16988fb9ff1ff16694a424f8f9e0b3c4da1e655c8b75cf4c3ebb56553107f893",
+  "package.json": "78efb4efb517b2b56918606d88230d139da91223a501ec5bc0cd90995cf97d2c",
+  "playwright.config.js": "9986d88dd3ae523061fd8c04f8d613f0f3ac6de5f6ed44269091a4b62fecdaaa",
+  "tests/acceptance.visible.test.js": "579dacd6755073932f3ca307e99aaa1c1cf8459d4e6117d0bcc0884348ae8ed0",
+  "tests/helpers/harness.js": "2c0546deff04730b6518338b1bd0286f94273b7dadc7a4d1463137ee189a01fe",
+  "tests/helpers/lint.js": "db97c6df27c245da0c5f2cbb3fc9abccadcc1fea011c9da29e1a6f1c87ff1ad8",
+  "tests/policy.lint.test.js": "48ce72dccd17a9ec0ddcd897805013467d05041f9446b52f19ab7ddc97cadf72"
+}

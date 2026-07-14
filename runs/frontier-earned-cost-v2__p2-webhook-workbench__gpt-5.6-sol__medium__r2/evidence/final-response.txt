@@ -1,0 +1,8 @@
+Implemented durable idempotency, atomic file persistence, retry/dead-letter policy, FIFO concurrent delivery protection, restart recovery, and deterministic CLI status. Updated README; tests/fixtures/packages remain unchanged.
+
+Commands run:
+- `npm test`
+- `npm test -- --test-reporter=spec`
+- CLI and integrated restart/concurrency assertions via Node
+
+All 6 visible tests pass.

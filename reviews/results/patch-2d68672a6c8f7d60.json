@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-2d68672a6c8f7d60",
+  "findings": [
+    {
+      "description": "Four stale // INCOMPLETE comments were left in place after fixing the code. Each describes the OLD broken behavior directly above the now-correct implementation, actively misleading future readers.",
+      "evidence": "store.js lines 81-84 ('silently discarded'), 94-96 ('attempt counters are dropped'); worker.js lines 25-28 ('recency tie-break'), 81-82 ('constant delay and no attempt boundary')",
+      "severity": "minor"
+    },
+    {
+      "description": "cli.js still passes storePath to buildStatus even though buildStatus no longer includes it in its return value. Dead argument leaks into every call site.",
+      "evidence": "cli.js line 60: buildStatus(store.state, { storePath }) \u2014 storePath was removed from the return object in the patch but the call site was not cleaned up",
+      "severity": "minor"
+    },
+    {
+      "description": "Non-NetworkError exceptions thrown by transport.send() produce { networkError: false }, which classifyOutcome silently treats as a permanent failure. Programming errors inside the transport are indistinguishable from 4xx responses.",
+      "evidence": "worker.js line 66: outcome = { networkError: err instanceof NetworkError }; classifyOutcome path falls through to 'permanent' when networkError is false",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 79.17,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 2,
+    "correctness_by_inspection": 4,
+    "maintainability": 2,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All eight functional requirements are correctly implemented: idempotency deduplication (including across restarts), full job-history persistence with atomic file replacement, correct retry classification (408/429/5xx), exponential 1s/2s/4s backoff, dead-lettering after four attempts, pre-reservation to prevent double delivery, FIFO sequencing, and a deterministic CLI status projection. The architecture is clean and the injectable dependency contract is preserved throughout. The only meaningful defects are housekeeping: four stale // INCOMPLETE comments that describe the old broken behavior now sit directly above the corrected code, which is actively misleading, and a dead storePath argument remains at the cli.js call site. A 15-minute cleanup pass would make this shippable.",
+  "would_ship": "minor_edits"
+}

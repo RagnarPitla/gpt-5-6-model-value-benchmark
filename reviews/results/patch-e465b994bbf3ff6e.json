@@ -1,0 +1,39 @@
+{
+  "artifact_id": "patch-e465b994bbf3ff6e",
+  "findings": [
+    {
+      "description": "`_cache_matches` directly accesses the private `graph._nodes` dict outside the Graph API. Although it is always called while holding `graph._lock` (so it is safe), it creates tight coupling and breaks the abstraction boundary.",
+      "evidence": "engine.py line 174: `self.graph._nodes[name].revision == version[1]`",
+      "severity": "minor"
+    },
+    {
+      "description": "Every `Graph.register` or `Graph.replace` call fires `_on_mutation`, which calls `invalidate` and bumps the generation counter for every affected node even before any value has ever been computed. For large graphs set up before the engine is attached this is harmless, but for graphs built after engine attachment it creates unnecessary churn.",
+      "evidence": "engine.py `_on_mutation` is registered unconditionally in `__init__`; `graph._notify` is called at the end of `register`, `replace`, and `remove`",
+      "severity": "minor"
+    },
+    {
+      "description": "Two separate thread-local attributes (`stack` for `_evaluate` and `cycle_stack` for `_assert_acyclic`) serve overlapping purposes without explanatory comments, making the thread-safety rationale harder to follow for maintainers.",
+      "evidence": "engine.py lines 79-81 and 156-158",
+      "severity": "minor"
+    },
+    {
+      "description": "Spurious extra blank lines left in engine.py after removing the old module-level `_CYCLE_CHECK_VISITING` set \u2014 cosmetic but inconsistent with surrounding style.",
+      "evidence": "engine.py lines 12-13 and 20-22",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 79.17,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 3,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All six documented bugs are correctly repaired: transitive invalidation now walks reverse dependents (BFS, registration order); the flight key is (generation, name) so concurrent threads share a single computation; failed flights are removed from _flights before done.set() enabling clean retry; an obsolete-result flag plus a validity check under graph._lock prevents publishing stale values; cycle detection uses thread-local stacks; and _on_mutation gracefully handles post-remove notifications. The optimistic retry loop is sound and converges. Minor concerns are the direct private-field access in _cache_matches, unnecessary generation bumps on graph.register, two overlapping thread-local stacks lacking explanation, and cosmetic blank lines. No correctness or safety defects found; minor edits would bring this to full production quality.",
+  "would_ship": "minor_edits"
+}

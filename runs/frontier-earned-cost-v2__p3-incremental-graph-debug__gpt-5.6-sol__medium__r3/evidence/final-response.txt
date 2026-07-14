@@ -1,0 +1,8 @@
+**Root cause:** invalidation traversed dependencies, flights were thread-scoped and retained failures, cycle tracking was global, and publication lacked revision checks.
+
+**Changes:** added deterministic reverse-BFS invalidation, shared generation flights, stable cycle plans, retryable failures, and narrow revision-gated publication/error delivery during graph mutation.
+
+**Commands:**  
+`PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 passed  
+`PYTHONPATH=src python3 -m compileall -q src`  
+Deterministic event-driven concurrency and mutation checks — passed.

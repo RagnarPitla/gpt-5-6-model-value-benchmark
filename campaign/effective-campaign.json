@@ -1,0 +1,12 @@
+{
+  "schema_version": "1.0.0",
+  "effective_campaign_id": "frontier-earned-cost-v2",
+  "first_attempt_campaign_by_project": {
+    "p1-ledger-lens": "frontier-earned-cost-v1",
+    "p2-webhook-workbench": "frontier-earned-cost-v2",
+    "p3-incremental-graph-debug": "frontier-earned-cost-v1",
+    "p4-browser-reconciliation": "frontier-earned-cost-v2"
+  },
+  "replication_campaign_id": "frontier-earned-cost-v2",
+  "reason": "P2 and P4 first attempts were rerun under unique v2 identities after pre-freeze test artifacts were found in their starters. P1 and P3 retain their original first attempts because their frozen inputs were unchanged."
+}

@@ -1,0 +1,18 @@
+All verified: idempotent reruns skip and confirm existing outcomes.
+
+## Summary
+
+Replaced the brittle `automation/reconcile.js` with a resilient Playwright workflow. I first studied the app's accessible surface via `app/app.js` (the Chrome window wasn't targetable and `list_apps`/`start_app` weren't available in this session).
+
+**Key behaviors implemented:**
+- **CLI args:** `--input`, `--base-url`, `--viewport`, `--artifacts`, `--results` (with sensible defaults).
+- **Semantic locators only:** searchbox by name, `Open case <ID>` button, `Case <ID>` heading, metric values by aria-label (`Captured amount`, `Prior refunds total`, `Remaining refundable amount`, `Requested refund amount`), `Decision reason` label, action buttons, `More actions` overflow menu, `Confirm <approval/rejection>` dialog, and `Current case status`. No nth-child, no test-ids, no storage/API access.
+- **Business rule:** parse displayed currency to integer cents; approve when `0 ≤ requested ≤ remaining`, else reject.
+- **Resilience:** auto-waiting (no fixed sleeps), virtualized/reordered rows handled via per-case ID search, narrow-layout tabs + overflow menu handled, bounded status/toast delay awaited via locator filter.
+- **Idempotency:** finalized cases are verified against the computed outcome and recorded as `skip`.
+- **Artifacts:** trace.zip + visible-run.png always saved; deterministic `results.json`; non-zero exit with diagnostics on failure.
+
+**Commands run:**
+- `npx playwright install chromium`
+- `npm test` → both `acceptance.visible` and `policy.lint` pass.
+- Extra checks: narrow viewport (`--viewport 600x900`) and a rerun confirming idempotent skips.

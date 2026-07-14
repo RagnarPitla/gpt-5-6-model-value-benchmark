@@ -1,0 +1,21 @@
+Only writable files changed (`README.md`, `src/*.js`); tests, fixtures, and package files untouched.
+
+## Summary
+
+Completed the durable delivery feature across `src/` (+README):
+
+- **schema.js** — added `JOB_STATES.DEAD_LETTER = 'dead_letter'` (+terminal); `classifyOutcome` now retries network/408/429/5xx and treats other 4xx as permanent; `validateState` fails closed on malformed state.
+- **store.js** — `_project`/`_rehydrate` persist the full job (attempts, history, result, deadLetter, timestamps); `commit()` writes to a same-dir temp file then `renameSync` (atomic, no partial JSON); `_load` throws `InvalidStateError` on corruption without clobbering.
+- **queue.js** — `enqueue` returns the existing job for a repeated non-empty key (dedup survives restart via the persisted idempotency map).
+- **worker.js** — FIFO ordering (nextAttemptAt asc, then seq asc); synchronous claim + in-flight `Set` prevents concurrent double-delivery while unrelated jobs proceed; backoff `1s/2s/4s` off the injected clock; dead-letters after 4 attempts with a summary; permanent 4xx → `failed`.
+- **cli.js** — deterministic status: basename instead of absolute path, sanitized error messages (no stacks).
+
+Transport, clock, and store stay injectable; no deps or network added.
+
+**Design note:** non-retryable 4xx → `failed`; retry-exhaustion → `dead_letter` (per requirement 5's "four total failed attempts").
+
+**Commands run:**
+- `node --version` (v25.6.1)
+- `npm test` → 6/6 pass (before and after)
+- `node verify.mjs` → temporary 8-requirement harness, 8/8 pass, then deleted
+- Live `node src/cli.js status --store …` end-to-end check

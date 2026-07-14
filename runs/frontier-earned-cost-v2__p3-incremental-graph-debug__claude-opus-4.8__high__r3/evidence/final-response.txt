@@ -1,0 +1,27 @@
+All tests pass deterministically across repeated runs. Cleaned up temporary files.
+
+## Root-cause summary
+
+Five defects in `src/incremental_graph/engine.py`:
+
+1. **`invalidate` walked forward dependencies** instead of reverse dependents, so transitive dependents were never invalidated and cache went stale. It also used non-deterministic set-`pop` iteration order.
+2. **Flights were keyed by `get_ident()`** (thread identity), so concurrent callers for the same version never shared a computation—each recomputed independently.
+3. **Failed flights were left in `_flights`**, poisoning every later call with the cached exception, defeating retry.
+4. **No obsolescence re-check before publish**: a value computed against a version invalidated mid-flight could be published, exposing stale results.
+5. **Process-global `_CYCLE_CHECK_VISITING` set** conflated concurrent cycle checks and destroyed path order (used `sorted`), producing wrong `CycleError.path`.
+
+## Changes made (engine.py only)
+
+- **`invalidate`**: now BFS over `graph.dependents` in registration order, visiting each node once (deterministic); tolerant of removed nodes so it stays safe as a mutation listener.
+- **Flight key** changed to `(generation, name)` so all callers of a given version share one computation.
+- **`_evaluate`** wrapped in a retry loop; non-owners re-loop when a flight is marked `obsolete`.
+- **`_run_flight`** (extracted): removes the flight on exception (clean retry); re-checks the node's generation under lock before publishing and, if it changed, marks the flight `obsolete` and retries—never publishing an obsolete result. Locks are never held during `compute`, dependency evaluation, or waits.
+- **`_assert_acyclic`**: proper per-call DFS tracking an ordered path/visiting set, yielding the exact stable cycle path (e.g. `("a","c","b","a")`).
+- Added `_Flight.obsolete`, `_RETRY` sentinel; imported `deque` and `UnknownNodeError`; dropped the global set and `get_ident`.
+
+Public API and DESIGN semantics unchanged; tests, fixtures, deps, and DESIGN untouched.
+
+## Commands run
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` → 23 passed
+- Focused deterministic checks (obsolete-discard via `_before_publish`, 20-thread shared-node single-compute, diamond re-mutation, concurrent exception+retry) × 50 iterations → all passed
+- Full suite ×5 → OK each time (no flakiness)

@@ -1,0 +1,49 @@
+{
+  "available_points": 90.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [],
+  "earned_points": 83.0,
+  "failed": 2,
+  "failures": [
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: dead-letters after four failed attempts [exhausted]"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: permanent 4xx dead-letters with reason permanent"
+    }
+  ],
+  "groups": {
+    "concurrency_and_ordering": {
+      "available_points": 20.0,
+      "earned_points": 20.0,
+      "failed": 0,
+      "passed": 4
+    },
+    "functional": {
+      "available_points": 35.0,
+      "earned_points": 28.0,
+      "failed": 2,
+      "passed": 8
+    },
+    "persistence_and_recovery": {
+      "available_points": 25.0,
+      "earned_points": 25.0,
+      "failed": 0,
+      "passed": 7
+    },
+    "regression": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 4
+    }
+  },
+  "passed": 29,
+  "project_id": "p2-webhook-workbench",
+  "schema_version": "1.0.0",
+  "score": 92.22
+}

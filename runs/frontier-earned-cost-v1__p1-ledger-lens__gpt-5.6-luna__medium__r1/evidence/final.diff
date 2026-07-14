@@ -1,0 +1,200 @@
+diff --git a/README.md b/README.md
+index 0c1dfc9..6e79762 100644
+--- a/README.md
++++ b/README.md
+@@ -7,9 +7,12 @@ Ledger Lens summarizes a transaction CSV with the columns `date`, `description`,
+ 
+ ```console
+ PYTHONPATH=src python3 -m ledger_lens report fixtures/clean.csv
++PYTHONPATH=src python3 -m ledger_lens report ledger.csv --category Groceries --from 2024-01-01 --to 2024-01-31 --format json
+ ```
+ 
+-The current command prints the total spend for a clean input file.
++The input must be a UTF-8 CSV with `date`, `description`, `category`, and `amount` columns.
++Use repeatable `--category` values and inclusive `--from`/`--to` dates to filter reports.
++The default text output lists the total and categories in sorted order; `--format json` emits two-decimal monetary strings.
+ 
+ ## Tests
+ 
+diff --git a/src/ledger_lens/cli.py b/src/ledger_lens/cli.py
+index f9ce1b2..c10fa60 100644
+--- a/src/ledger_lens/cli.py
++++ b/src/ledger_lens/cli.py
+@@ -1,20 +1,45 @@
+ import argparse
+ from collections.abc import Sequence
++from datetime import date
++import sys
+ 
+-from .parser import parse_transactions
+-from .report import render_text
++from .parser import ReportParseError, parse_report_transactions
++from .report import render_report_json, render_report_text
++
++
++def _date_argument(value: str) -> date:
++    try:
++        parsed = date.fromisoformat(value)
++    except ValueError as exc:
++        raise argparse.ArgumentTypeError("must be a date in YYYY-MM-DD format") from exc
++    if parsed.isoformat() != value:
++        raise argparse.ArgumentTypeError("must be a date in YYYY-MM-DD format")
++    return parsed
+ 
+ 
+ def build_parser() -> argparse.ArgumentParser:
+     parser = argparse.ArgumentParser(prog="ledger-lens")
+     subparsers = parser.add_subparsers(dest="command", required=True)
+-    report = subparsers.add_parser("report", help="summarize a clean CSV file")
++    report = subparsers.add_parser("report", help="summarize a transaction CSV file")
+     report.add_argument("input")
++    report.add_argument("--category", action="append", default=[])
++    report.add_argument("--from", dest="from_date", type=_date_argument)
++    report.add_argument("--to", dest="to_date", type=_date_argument)
++    report.add_argument("--format", choices=("text", "json"), default="text")
+     return parser
+ 
+ 
+ def main(argv: Sequence[str] | None = None) -> int:
+     args = build_parser().parse_args(argv)
+-    transactions = parse_transactions(args.input)
+-    print(render_text(transactions), end="")
++    if args.from_date and args.to_date and args.from_date > args.to_date:
++        print("error: --from must not be after --to", file=sys.stderr)
++        return 2
++    try:
++        transactions = parse_report_transactions(args.input)
++    except (OSError, UnicodeError, ReportParseError) as exc:
++        print(f"error: {exc}", file=sys.stderr)
++        return 2
++    filtered = [transaction for transaction in transactions if (not args.category or transaction.category in args.category) and (args.from_date is None or transaction.date >= args.from_date) and (args.to_date is None or transaction.date <= args.to_date)]
++    output = render_report_json(filtered) if args.format == "json" else render_report_text(filtered)
++    print(output, end="")
+     return 0
+diff --git a/src/ledger_lens/models.py b/src/ledger_lens/models.py
+index 368bf42..f8fa5f2 100644
+--- a/src/ledger_lens/models.py
++++ b/src/ledger_lens/models.py
+@@ -1,4 +1,6 @@
+ from dataclasses import dataclass
++from datetime import date
++from decimal import Decimal
+ 
+ 
+ @dataclass(frozen=True)
+@@ -7,3 +9,11 @@ class Transaction:
+     description: str
+     category: str
+     amount: float
++
++
++@dataclass(frozen=True)
++class ReportTransaction:
++    date: date
++    description: str
++    category: str
++    amount: Decimal
+diff --git a/src/ledger_lens/parser.py b/src/ledger_lens/parser.py
+index d9f40d2..e08b73b 100644
+--- a/src/ledger_lens/parser.py
++++ b/src/ledger_lens/parser.py
+@@ -1,7 +1,9 @@
+ import csv
++from datetime import date
++from decimal import Decimal, InvalidOperation
+ from pathlib import Path
+ 
+-from .models import Transaction
++from .models import ReportTransaction, Transaction
+ 
+ 
+ def parse_transactions(path: str | Path) -> list[Transaction]:
+@@ -26,3 +28,43 @@ def parse_transactions(path: str | Path) -> list[Transaction]:
+             except (KeyError, TypeError, ValueError):
+                 continue
+     return transactions
++
++def parse_report_transactions(path: str | Path) -> list[ReportTransaction]:
++    """Read and strictly validate the CSV format used by reports."""
++    transactions: list[ReportTransaction] = []
++    with Path(path).open(encoding="utf-8", newline="") as handle:
++        reader = csv.reader(handle, strict=True)
++        try:
++            header = next(reader)
++        except StopIteration as exc:
++            raise ReportParseError("input is empty") from exc
++        if header != ["date", "description", "category", "amount"]:
++            raise ReportParseError("header must contain date, description, category, and amount")
++        try:
++            for row_number, row in enumerate(reader, start=2):
++                if len(row) != 4:
++                    raise ReportParseError(f"malformed row {row_number}")
++                date_text, description, category, amount_text = row
++                if any(not value.strip() for value in row[:3]):
++                    raise ReportParseError(f"blank required field on row {row_number}")
++                date_value = date_text.strip()
++                try:
++                    parsed_date = date.fromisoformat(date_value)
++                except ValueError as exc:
++                    raise ReportParseError(f"invalid date on row {row_number}: {date_value}") from exc
++                if parsed_date.isoformat() != date_value:
++                    raise ReportParseError(f"invalid date on row {row_number}: {date_value}")
++                try:
++                    amount = Decimal(amount_text.strip())
++                except InvalidOperation as exc:
++                    raise ReportParseError(f"invalid amount on row {row_number}: {amount_text}") from exc
++                if not amount.is_finite():
++                    raise ReportParseError(f"non-finite amount on row {row_number}")
++                transactions.append(ReportTransaction(parsed_date, description.strip(), category.strip(), amount))
++        except csv.Error as exc:
++            raise ReportParseError(f"malformed CSV: {exc}") from exc
++    return transactions
++
++
++class ReportParseError(ValueError):
++    """Raised when a reporting input does not meet the CSV contract."""
+diff --git a/src/ledger_lens/report.py b/src/ledger_lens/report.py
+index 3f72255..d0ff2f2 100644
+--- a/src/ledger_lens/report.py
++++ b/src/ledger_lens/report.py
+@@ -1,8 +1,38 @@
+-from collections.abc import Iterable
++import json
++from collections import defaultdict
++from collections.abc import Iterable, Sequence
++from decimal import Decimal, ROUND_HALF_EVEN
+ 
+-from .models import Transaction
++from .models import ReportTransaction, Transaction
+ 
+ 
+ def render_text(transactions: Iterable[Transaction]) -> str:
+     total = sum(transaction.amount for transaction in transactions)
+     return f"Total spend: ${total:.2f}\n"
++
++
++def _currency(value: Decimal) -> str:
++    rounded = value.quantize(Decimal("0.01"), rounding=ROUND_HALF_EVEN)
++    return f"{abs(rounded):.2f}" if rounded == 0 else f"{rounded:.2f}"
++
++
++def summarize(transactions: Iterable[ReportTransaction]) -> tuple[Decimal, dict[str, Decimal]]:
++    categories: defaultdict[str, Decimal] = defaultdict(Decimal)
++    total = Decimal(0)
++    for transaction in transactions:
++        total += transaction.amount
++        categories[transaction.category] += transaction.amount
++    return total, dict(sorted(categories.items()))
++
++
++def render_report_text(transactions: Iterable[ReportTransaction]) -> str:
++    total, categories = summarize(transactions)
++    lines = [f"Total spend: ${_currency(total)}"]
++    lines.extend(f"{category}: ${_currency(amount)}" for category, amount in categories.items())
++    return "\n".join(lines) + "\n"
++
++
++def render_report_json(transactions: Sequence[ReportTransaction]) -> str:
++    total, categories = summarize(transactions)
++    payload = {"record_count": len(transactions), "total": _currency(total), "categories": {category: _currency(amount) for category, amount in categories.items()}}
++    return json.dumps(payload, separators=(",", ":")) + "\n"

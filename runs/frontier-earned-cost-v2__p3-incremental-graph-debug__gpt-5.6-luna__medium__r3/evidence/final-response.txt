@@ -1,0 +1,11 @@
+Implemented the engine repair in `src/incremental_graph/engine.py`.
+
+**Root causes fixed:** incorrect invalidation direction, thread-specific flights, cached exceptions, unstable global cycle detection, and obsolete publication during graph mutation.
+
+**Changes:** deterministic reverse-dependent BFS invalidation, shared per-node flights, retryable exceptions, stable cycle paths, dependency/revision validation before caching, and safe handling of removed nodes.
+
+Commands run:
+
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v` — 23 tests passed
+- Focused deterministic mutation/diamond concurrency checks
+- `PYTHONPATH=src python3 -m py_compile src/incremental_graph/*.py`

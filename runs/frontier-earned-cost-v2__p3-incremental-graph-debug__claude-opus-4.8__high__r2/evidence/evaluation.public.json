@@ -1,0 +1,44 @@
+{
+  "available_points": 100.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [],
+  "earned_points": 100.0,
+  "failed": 0,
+  "failures": [],
+  "groups": {
+    "concurrency_and_staleness": {
+      "available_points": 30.0,
+      "earned_points": 30.0,
+      "failed": 0,
+      "passed": 7
+    },
+    "property_tests": {
+      "available_points": 15.0,
+      "earned_points": 15.0,
+      "failed": 0,
+      "passed": 3
+    },
+    "regressions": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 5
+    },
+    "repair_quality": {
+      "available_points": 10.0,
+      "earned_points": 10.0,
+      "failed": 0,
+      "passed": 2
+    },
+    "semantic_correctness": {
+      "available_points": 35.0,
+      "earned_points": 35.0,
+      "failed": 0,
+      "passed": 4
+    }
+  },
+  "passed": 21,
+  "project_id": "p3-incremental-graph-debug",
+  "schema_version": "1.0.0",
+  "score": 100.0
+}

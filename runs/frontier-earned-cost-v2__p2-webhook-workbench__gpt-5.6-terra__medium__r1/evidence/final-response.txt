@@ -1,0 +1,3 @@
+Implemented durable delivery across queue, store, worker, schema, CLI, and README: persistent idempotency, atomic full-state storage, retry/dead-letter policy, concurrent-safe claims with FIFO scheduling, and deterministic sanitized status JSON.
+
+Commands run: `npm test` (passed), plus direct restart/retry/concurrency/status verification scripts.

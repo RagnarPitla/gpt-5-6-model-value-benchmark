@@ -1,0 +1,1 @@
+The MCP shell has been unresponsive for a while. Let me issue one long-duration probe to catch it recovering.

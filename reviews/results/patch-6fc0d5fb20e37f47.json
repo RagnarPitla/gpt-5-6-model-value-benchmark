@@ -1,0 +1,24 @@
+{
+  "artifact_id": "patch-6fc0d5fb20e37f47",
+  "findings": [
+    {
+      "description": "_before_publish is called before the staleness check, so if the computed result is discarded as stale the hook fires spuriously on wasted computations",
+      "evidence": "engine.py lines 111-112: _before_publish(name, generation) precedes the 'with self._lock: stale = ...' block at line 120",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 5,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "All five documented bugs are correctly repaired. invalidate now BFS-traverses reverse dependencies (dependents) instead of forward ones, preserving registration-order determinism. The flight key is switched from (get_ident(), name) to (generation, name) so concurrent callers for the same generation share exactly one computation. Failed flights are now popped before setting done, enabling genuine retries. A stale check under the lock compares both the node's own generation and each dependency's generation before committing to cache, discarding obsolete results and waking waiters with retry=True. _assert_acyclic is rewritten with proper DFS using an immutable path tuple and a local done set, eliminating the thread-unsafe global and producing the correct stable cycle path. The only minor concern is that _before_publish fires before the stale check, so abandoned (stale) computations still trigger the hook; given that hook is an internal observability aid, the impact is negligible. Scope is appropriately restrained\u2014no tests, fixtures, or dependency files touched.",
+  "would_ship": "yes"
+}

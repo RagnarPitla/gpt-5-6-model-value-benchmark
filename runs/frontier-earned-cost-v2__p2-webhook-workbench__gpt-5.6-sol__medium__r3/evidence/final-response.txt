@@ -1,0 +1,3 @@
+Implemented durable delivery across schema, store, queue, worker, CLI, and README: restart-safe idempotency/history, atomic persistence, correct retries/backoff/dead-lettering, FIFO concurrency protection, and deterministic status JSON.
+
+**Commands run:** `npm test`, focused `node --input-type=module` contract checks, and `node src/cli.js status --store <path>`. All passed.

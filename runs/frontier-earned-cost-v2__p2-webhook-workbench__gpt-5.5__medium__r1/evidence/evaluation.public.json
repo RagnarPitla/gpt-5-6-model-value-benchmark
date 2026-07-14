@@ -1,0 +1,170 @@
+{
+  "available_points": 90.0,
+  "candidate": "<runtime-path>",
+  "critical_failures": [
+    "concurrency_and_ordering :: overlapping ticks deliver a job once [critical]",
+    "persistence_and_recovery :: atomic write fault before rename keeps prior state [critical]",
+    "persistence_and_recovery :: concurrent duplicate enqueue yields one job [critical]",
+    "persistence_and_recovery :: idempotency survives restart and does not redeliver [critical]",
+    "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+  ],
+  "earned_points": 0.0,
+  "failed": 25,
+  "failures": [
+    {
+      "critical": false,
+      "group": "concurrency_and_ordering",
+      "name": "concurrency_and_ordering :: FIFO among jobs ready at the same instant"
+    },
+    {
+      "critical": false,
+      "group": "concurrency_and_ordering",
+      "name": "concurrency_and_ordering :: FIFO tie-break stable across restart"
+    },
+    {
+      "critical": true,
+      "group": "concurrency_and_ordering",
+      "name": "concurrency_and_ordering :: overlapping ticks deliver a job once [critical]"
+    },
+    {
+      "critical": false,
+      "group": "concurrency_and_ordering",
+      "name": "concurrency_and_ordering :: unrelated jobs still progress under overlapping ticks"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: dead-letters after four failed attempts [exhausted]"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: delivers on HTTP 200"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: does not retry 401, 403, 404, or 422"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: permanent 4xx dead-letters with reason permanent"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: retries on network error"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: retries transient HTTP 408"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: retries transient HTTP 429"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: retries transient HTTP 500"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: retries transient HTTP 503"
+    },
+    {
+      "critical": false,
+      "group": "functional",
+      "name": "functional :: uses the exact 1s / 2s / 4s backoff schedule"
+    },
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: atomic write fault before rename keeps prior state [critical]"
+    },
+    {
+      "critical": false,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: attempt counters survive restart"
+    },
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: concurrent duplicate enqueue yields one job [critical]"
+    },
+    {
+      "critical": false,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: duplicate enqueue with one key persists a single job"
+    },
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: idempotency survives restart and does not redeliver [critical]"
+    },
+    {
+      "critical": true,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: malformed persisted state fails closed and preserves the file [critical]"
+    },
+    {
+      "critical": false,
+      "group": "persistence_and_recovery",
+      "name": "persistence_and_recovery :: recovers an orphaned in-flight job at least once"
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "name": "regression :: documented exports and the dead_letter state are present"
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "name": "regression :: status output excludes stack traces"
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "name": "regression :: status output excludes the absolute store path"
+    },
+    {
+      "critical": false,
+      "group": "regression",
+      "name": "regression :: status projection is deterministic"
+    }
+  ],
+  "groups": {
+    "concurrency_and_ordering": {
+      "available_points": 20.0,
+      "earned_points": 0.0,
+      "failed": 4,
+      "passed": 0
+    },
+    "functional": {
+      "available_points": 35.0,
+      "earned_points": 0.0,
+      "failed": 10,
+      "passed": 0
+    },
+    "persistence_and_recovery": {
+      "available_points": 25.0,
+      "earned_points": 0.0,
+      "failed": 7,
+      "passed": 0
+    },
+    "regression": {
+      "available_points": 10.0,
+      "earned_points": 0.0,
+      "failed": 4,
+      "passed": 0
+    }
+  },
+  "passed": 0,
+  "project_id": "p2-webhook-workbench",
+  "schema_version": "1.0.0",
+  "score": 0.0
+}

@@ -1,0 +1,254 @@
+diff --git a/automation/reconcile.js b/automation/reconcile.js
+index 37c36cb..5cbb42f 100644
+--- a/automation/reconcile.js
++++ b/automation/reconcile.js
+@@ -1,57 +1,217 @@
+ 'use strict';
+ 
+ /*
+- * Refund reconciliation automation — STARTER (incomplete and brittle).
++ * Refund reconciliation automation — resilient Playwright workflow.
+  *
+- * This is a throwaway prototype that "worked once" on the desktop demo. It only
+- * handles a single hard-coded row using positional CSS selectors and fixed
+- * sleeps, always approves, keeps no evidence, and ignores the business rules.
++ * Drives the Refund Reconciliation Console the way a person would, using only
++ * user-visible interactions and semantic locators (roles, accessible names,
++ * labels, visible text) plus Playwright auto-waiting. It never calls the
++ * application JSON API directly, never touches browser storage, and never
++ * inspects fixture-server or app internals at runtime.
+  *
+- * It breaks when rows reorder, the viewport changes, or a confirmation takes
+- * longer than the guessed sleep. Your job is to replace it with a resilient
+- * workflow. See README.md for the full contract.
++ * For each requested case it:
++ *   1. Finds the case by ID via the search box (queue is virtualized/reorders).
++ *   2. Opens its details and reads the captured, prior-refunds, remaining, and
++ *      requested amounts from the visible summary.
++ *   3. Decides approve vs reject from those amounts (approve only when the
++ *      requested amount is non-negative and does not exceed remaining).
++ *   4. Enters the supplied reason, confirms in the dialog, and waits for the
++ *      visible status to flip (bounded delay, no fixed sleeps).
++ *   5. Skips cases that are already finalized and match the expected outcome.
+  *
+- * TODO(reconcile): process every requested case from --input, not just row 1.
+- * TODO(reconcile): decide approve vs reject from the visible amounts.
+- * TODO(reconcile): make reruns idempotent (skip already-finalized cases).
+- * TODO(reconcile): handle virtualized/reordered rows, narrow layout, dialogs,
+- *                  and bounded delays without fixed sleeps or nth-child.
+- * TODO(reconcile): save a screenshot + trace and write results.json.
++ * Evidence (screenshot + trace + results.json) is written under --artifacts.
++ * On failure it captures a diagnostic screenshot and trace and exits non-zero.
+  */
+ 
+ const { chromium } = require('playwright');
++const fs = require('fs');
++const path = require('path');
+ 
+ function arg(name, fallback) {
+   const i = process.argv.indexOf('--' + name);
+   return i >= 0 ? process.argv[i + 1] : fallback;
+ }
+ 
++function parseViewport(spec) {
++  const m = /^(\d+)\s*x\s*(\d+)$/i.exec(String(spec || '').trim());
++  if (!m) return { width: 1280, height: 800 };
++  return { width: Number(m[1]), height: Number(m[2]) };
++}
++
++// "$1,234.50" / "-$5.00" -> integer cents (avoids float comparison error).
++function amountToCents(text) {
++  const cleaned = String(text).replace(/[^0-9.-]/g, '');
++  const value = Number(cleaned);
++  if (!Number.isFinite(value)) {
++    throw new Error(`Could not parse amount from "${text}"`);
++  }
++  return Math.round(value * 100);
++}
++
++function statusForDecision(decision) {
++  return decision === 'approve' ? 'Approved' : 'Rejected';
++}
++
++// Read one summary metric by its stable accessible name.
++async function readMetricCents(page, accessibleName) {
++  const value = page.locator(`[aria-label="${accessibleName}"]`).first();
++  await value.waitFor({ state: 'attached' });
++  const text = (await value.textContent()) || '';
++  return { cents: amountToCents(text), text: text.trim() };
++}
++
++// Locate + open a case by ID using the search box (never by row position).
++async function openCase(page, caseId) {
++  const search = page.getByRole('searchbox', { name: 'Search cases by ID' });
++  await search.fill('');
++  await search.fill(caseId);
++
++  const openBtn = page.getByRole('button', { name: `Open case ${caseId}`, exact: true });
++  await openBtn.click();
++
++  await page.getByRole('heading', { name: `Case ${caseId}`, exact: true }).waitFor({ state: 'visible' });
++}
++
++// Enter the reason, trigger the action (inline on wide, overflow menu on narrow),
++// then confirm in the dialog. Layout is detected from what is actually visible.
++async function decideCase(page, decision, reason) {
++  const actionName = decision === 'approve' ? 'Approve refund' : 'Reject refund';
++
++  await page.getByRole('textbox', { name: 'Decision reason' }).fill(reason);
++
++  const moreActions = page.getByRole('button', { name: 'More actions' });
++  if (await moreActions.isVisible()) {
++    await moreActions.click();
++    await page.getByRole('menuitem', { name: actionName, exact: true }).click();
++  } else {
++    await page.getByRole('button', { name: actionName, exact: true }).click();
++  }
++
++  const verb = decision === 'approve' ? 'approval' : 'rejection';
++  const dialog = page.getByRole('dialog', { name: `Confirm ${verb}` });
++  await dialog.waitFor({ state: 'visible' });
++  await dialog.getByRole('button', { name: 'Confirm', exact: true }).click();
++  await dialog.waitFor({ state: 'detached' });
++}
++
++// Auto-wait for the visible "Current case status" badge to reach a status.
++async function waitForStatus(page, expectedStatus) {
++  await page
++    .locator('[aria-label="Current case status"]', { hasText: expectedStatus })
++    .first()
++    .waitFor({ state: 'visible' });
++}
++
++async function readStatus(page) {
++  const badge = page.locator('[aria-label="Current case status"]').first();
++  await badge.waitFor({ state: 'attached' });
++  return ((await badge.textContent()) || '').trim();
++}
++
++async function processCase(page, requested) {
++  const caseId = requested.caseId;
++  const reason = requested.reason || '';
++
++  await openCase(page, caseId);
++
++  const captured = await readMetricCents(page, 'Captured amount');
++  const prior = await readMetricCents(page, 'Prior refunds total');
++  const remaining = await readMetricCents(page, 'Remaining refundable amount');
++  const requestedAmt = await readMetricCents(page, 'Requested refund amount');
++
++  const shouldApprove = requestedAmt.cents >= 0 && requestedAmt.cents <= remaining.cents;
++  const expectedDecision = shouldApprove ? 'approve' : 'reject';
++  const expectedStatus = statusForDecision(expectedDecision);
++
++  const currentStatus = await readStatus(page);
++  const alreadyFinalized = currentStatus !== 'Pending';
++
++  const record = {
++    caseId,
++    capturedDisplay: captured.text,
++    priorRefundsDisplay: prior.text,
++    remainingDisplay: remaining.text,
++    requestedDisplay: requestedAmt.text,
++    reason,
++  };
++
++  if (alreadyFinalized) {
++    // Idempotent rerun: verify the finalized status matches the expected
++    // outcome and skip; do not act again.
++    if (currentStatus !== expectedStatus) {
++      throw new Error(
++        `Case ${caseId} already finalized as "${currentStatus}" but amounts imply "${expectedStatus}".`,
++      );
++    }
++    record.decision = 'skip';
++    record.finalStatus = currentStatus;
++    return record;
++  }
++
++  await decideCase(page, expectedDecision, reason);
++  await waitForStatus(page, expectedStatus);
++
++  record.decision = expectedDecision;
++  record.finalStatus = await readStatus(page);
++  return record;
++}
++
+ async function main() {
++  const inputPath = arg('input', 'fixtures/visible-cases.json');
+   const baseUrl = arg('base-url', 'http://127.0.0.1:4173');
++  const viewport = parseViewport(arg('viewport', '1280x800'));
++  const artifactsDir = arg('artifacts', 'artifacts/visible-run');
++  const resultsPath = arg('results', path.join(artifactsDir, 'results.json'));
++
++  fs.mkdirSync(artifactsDir, { recursive: true });
++  const screenshotPath = path.join(artifactsDir, 'visible-run.png');
++  const failurePath = path.join(artifactsDir, 'failure.png');
++  const tracePath = path.join(artifactsDir, 'trace.zip');
++
++  const input = JSON.parse(fs.readFileSync(inputPath, 'utf8'));
++  const requestedCases = Array.isArray(input.cases) ? input.cases : [];
+ 
+   const browser = await chromium.launch();
+-  const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+-  await page.goto(baseUrl);
++  const context = await browser.newContext({ viewport });
++  await context.tracing.start({ screenshots: true, snapshots: true });
++  const page = await context.newPage();
++
++  const results = [];
++  try {
++    await page.goto(baseUrl, { waitUntil: 'load' });
++    await page.getByRole('searchbox', { name: 'Search cases by ID' }).waitFor({ state: 'visible' });
+ 
+-  // Open the first row in the queue. (Assumes CASE-1001 is always row 1.)
+-  await page.waitForTimeout(1000);
+-  await page.click('.case-list .case-row:nth-child(1) .open-btn');
+-  await page.waitForTimeout(1000);
++    for (const requested of requestedCases) {
++      const record = await processCase(page, requested);
++      results.push(record);
++      console.log(`${record.caseId}: ${record.decision} -> ${record.finalStatus}`);
++    }
+ 
+-  // Read the "remaining" number from the third metric cell. (Assumes a fixed
+-  // metric order and desktop layout.)
+-  const remaining = await page.textContent('.metric-grid .metric:nth-child(3) .metric-value');
+-  console.log('remaining (unused):', remaining);
++    await page.screenshot({ path: screenshotPath, fullPage: true });
++    await context.tracing.stop({ path: tracePath });
+ 
+-  // Always approve. (No reject path, no idempotency, no reason validation.)
+-  await page.fill('#decision-reason', 'Approved');
+-  await page.click('.actions .action.primary');
+-  await page.waitForTimeout(500);
+-  await page.click('.dialog .dialog-actions .primary');
+-  await page.waitForTimeout(1500);
++    const report = {
++      baseUrl,
++      viewport: `${viewport.width}x${viewport.height}`,
++      cases: results,
++    };
++    fs.mkdirSync(path.dirname(resultsPath), { recursive: true });
++    fs.writeFileSync(resultsPath, JSON.stringify(report, null, 2) + '\n');
+ 
+-  console.log('done (row 1 only)');
+-  await browser.close();
++    await context.close();
++    await browser.close();
++    console.log(`Reconciled ${results.length} case(s). Results: ${resultsPath}`);
++  } catch (err) {
++    try { await page.screenshot({ path: failurePath, fullPage: true }); } catch (_) {}
++    try { await context.tracing.stop({ path: tracePath }); } catch (_) {}
++    try { await context.close(); } catch (_) {}
++    try { await browser.close(); } catch (_) {}
++    process.stderr.write(`reconcile failed: ${err && err.stack ? err.stack : err}\n`);
++    process.exit(1);
++  }
+ }
+ 
+-main();
++main().catch((err) => {
++  process.stderr.write(`reconcile fatal: ${err && err.stack ? err.stack : err}\n`);
++  process.exit(1);
++});

@@ -1,0 +1,198 @@
+diff --git a/src/incremental_graph/engine.py b/src/incremental_graph/engine.py
+index fafa8dc..3525437 100644
+--- a/src/incremental_graph/engine.py
++++ b/src/incremental_graph/engine.py
+@@ -1,14 +1,19 @@
+ from __future__ import annotations
+ 
++from collections import deque
+ from dataclasses import dataclass, field
+-from threading import Event, RLock, get_ident, local
++from threading import Event, RLock, local
+ from typing import Any, Callable, Iterable
+ 
+ from .errors import CycleError
+ from .graph import Graph
+ 
+ 
+-_CYCLE_CHECK_VISITING: set[str] = set()
++class _Retry:
++    """Sentinel signalling that an evaluation must be attempted again."""
++
++
++_RETRY = _Retry()
+ 
+ 
+ @dataclass
+@@ -23,6 +28,7 @@ class _Flight:
+     done: Event = field(default_factory=Event)
+     value: Any = None
+     error: BaseException | None = None
++    retry: bool = False
+ 
+ 
+ class IncrementalEngine:
+@@ -31,7 +37,7 @@ class IncrementalEngine:
+         self._lock = RLock()
+         self._cache: dict[str, _CacheRecord] = {}
+         self._generation: dict[str, int] = {}
+-        self._flights: dict[tuple[int, str], _Flight] = {}
++        self._flights: dict[str, _Flight] = {}
+         self._wait_observer: Callable[[str], None] | None = None
+         self._before_publish: Callable[[str, int], None] | None = None
+         self._local = local()
+@@ -45,13 +51,18 @@ class IncrementalEngine:
+         return {name: self.evaluate(name) for name in names}
+ 
+     def invalidate(self, name: str) -> tuple[str, ...]:
+-        # BUG: this branch walks dependencies, not reverse dependencies.
+-        pending = {name}
++        # Walk reverse dependencies breadth-first so the affected set is
++        # returned in deterministic registration order.
++        seen = {name}
++        queue: deque[str] = deque((name,))
+         invalidated: list[str] = []
+-        while pending:
+-            current = pending.pop()
++        while queue:
++            current = queue.popleft()
+             invalidated.append(current)
+-            pending.update(self.graph.dependencies(current))
++            for dependent in self.graph.dependents(current):
++                if dependent not in seen:
++                    seen.add(dependent)
++                    queue.append(dependent)
+         with self._lock:
+             for current in invalidated:
+                 self._generation[current] = self._generation.get(current, 0) + 1
+@@ -68,60 +79,85 @@ class IncrementalEngine:
+             raise CycleError(path)
+         stack.append(name)
+         try:
+-            with self._lock:
+-                generation = self._generation.get(name, 0)
+-                cached = self._cache.get(name)
+-                if cached is not None and cached.generation == generation:
+-                    return cached.value, generation
+-
+-                # BUG: thread identity prevents callers from sharing a flight.
+-                flight_key = (get_ident(), name)
+-                flight = self._flights.get(flight_key)
+-                if flight is None:
+-                    flight = _Flight(generation)
+-                    self._flights[flight_key] = flight
+-                    owner = True
+-                else:
+-                    owner = False
+-
+-            if not owner:
+-                if self._wait_observer is not None:
+-                    self._wait_observer(name)
+-                flight.done.wait()
+-                if flight.error is not None:
+-                    raise flight.error
+-                return flight.value, flight.generation
++            while True:
++                result = self._evaluate_once(name)
++                if result is not _RETRY:
++                    return result  # type: ignore[return-value]
++        finally:
++            stack.pop()
++
++    def _evaluate_once(self, name: str) -> "tuple[Any, int] | _Retry":
++        with self._lock:
++            generation = self._generation.get(name, 0)
++            cached = self._cache.get(name)
++            if cached is not None and cached.generation == generation:
++                return cached.value, generation
++
++            # Callers share a single flight per node and generation, regardless
++            # of which thread requested it. A flight from a stale generation is
++            # left to its owner while a fresh one is started here.
++            flight = self._flights.get(name)
++            if flight is not None and flight.generation == generation:
++                owner = False
++            else:
++                flight = _Flight(generation)
++                self._flights[name] = flight
++                owner = True
++
++        if not owner:
++            if self._wait_observer is not None:
++                self._wait_observer(name)
++            flight.done.wait()
++            if flight.retry:
++                return _RETRY
++            if flight.error is not None:
++                raise flight.error
++            return flight.value, flight.generation
+ 
++        try:
+             spec = self.graph.snapshot(name)
+             values = [self._evaluate(dependency)[0] for dependency in spec.dependencies]
+-            try:
+-                value = spec.compute(*values)
+-                if self._before_publish is not None:
+-                    self._before_publish(name, generation)
+-            except BaseException as error:
+-                # BUG: the failed placeholder remains and poisons future retries.
++            value = spec.compute(*values)
++            if self._before_publish is not None:
++                self._before_publish(name, generation)
++        except BaseException as error:
++            # Exceptions are delivered to current callers but never cached, so
++            # the failed flight is removed and a later call retries.
++            with self._lock:
++                if self._flights.get(name) is flight:
++                    self._flights.pop(name, None)
+                 flight.error = error
+                 flight.done.set()
+-                raise
++            raise
+ 
+-            # BUG: mutation may have made this value obsolete while it computed.
+-            with self._lock:
+-                self._cache[name] = _CacheRecord(value, generation)
+-                self._flights.pop(flight_key, None)
+-                flight.value = value
++        with self._lock:
++            current = self._generation.get(name, 0)
++            if self._flights.get(name) is flight:
++                self._flights.pop(name, None)
++            if current != generation:
++                # Mutation invalidated this node (or a transitive dependency)
++                # while it computed. The value is obsolete: discard it and make
++                # every caller retry rather than publish a stale result.
++                flight.retry = True
+                 flight.done.set()
+-            return value, generation
+-        finally:
+-            stack.pop()
++                return _RETRY
++            self._cache[name] = _CacheRecord(value, generation)
++            flight.value = value
++            flight.done.set()
++        return value, generation
+ 
+     def _assert_acyclic(self, name: str) -> None:
+-        # BUG: this process-global set conflates concurrent checks and loses path order.
+-        if name in _CYCLE_CHECK_VISITING:
+-            path = tuple(sorted(_CYCLE_CHECK_VISITING, reverse=True)) + (name,)
+-            raise CycleError(path)
+-        _CYCLE_CHECK_VISITING.add(name)
++        self._check_cycle(name, [], set())
++
++    def _check_cycle(self, name: str, path: list[str], on_path: set[str]) -> None:
++        if name in on_path:
++            start = path.index(name)
++            raise CycleError(tuple(path[start:]) + (name,))
++        path.append(name)
++        on_path.add(name)
+         try:
+             for dependency in self.graph.dependencies(name):
+-                self._assert_acyclic(dependency)
++                self._check_cycle(dependency, path, on_path)
+         finally:
+-            _CYCLE_CHECK_VISITING.discard(name)
++            path.pop()
++            on_path.discard(name)

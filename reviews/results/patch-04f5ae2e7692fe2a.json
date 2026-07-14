@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-04f5ae2e7692fe2a",
+  "findings": [
+    {
+      "description": "Committed failure.png without success artifacts (results.json, visible-run.png, trace.zip). The acceptance audit log ends at CASE-1003 open with no POST decision (correct for a skip), but the absence of success artifacts suggests the automation may not have cleanly completed during the benchmark run\u2014casting doubt on live correctness even though the code logic appears sound.",
+      "evidence": "patch adds artifacts/visible-run/failure.png and artifacts/acceptance-audit.jsonl but no results.json, trace.zip, or visible-run.png",
+      "severity": "minor"
+    },
+    {
+      "description": "Redundant tab navigation in readCase: on wide layout, tabs are CSS-hidden so isVisible()=false and the block is skipped correctly; on narrow, the code clicks Order history then back to Summary unnecessarily since renderDetail always starts on Summary. Harmless but adds extra round-trips and obscures intent.",
+      "evidence": "automation/reconcile.js lines 37\u201342: historyTab click + tabpanel wait + Summary click before reading summary values",
+      "severity": "minor"
+    },
+    {
+      "description": "amount() regex character class [^\\d.+-] uses the range +-  (ASCII 43\u201345) which matches '+', ',', '-'. Commas are already stripped by the first replace so behavior is correct for this server's output format, but the regex reads ambiguously and could mislead future editors.",
+      "evidence": "automation/reconcile.js line 23: normalized.replace(/[^\\d.+-]/g, '')",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 3,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A thorough, clean replacement of the brittle starter. All five original TODOs are addressed: input-driven multi-case loop, semantic amount-based approve/reject logic, idempotency for finalized cases, search-box-based row location (handling virtualization and reorder), narrow-layout overflow-menu fallback, and bounded-wait patterns throughout. Policy lint passes cleanly. The main concern is that only a failure screenshot was committed as evidence rather than the success artifacts, leaving open the question of whether the automation fully completed in the benchmark run. Code structure and naming are excellent; the amount parsing regex has a minor readability issue.",
+  "would_ship": "minor_edits"
+}

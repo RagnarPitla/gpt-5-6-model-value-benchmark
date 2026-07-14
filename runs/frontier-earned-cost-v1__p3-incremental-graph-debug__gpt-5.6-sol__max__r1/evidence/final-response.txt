@@ -1,0 +1,5 @@
+All 23 visible tests pass.
+
+- **Root cause:** Incorrect invalidation direction/order, thread-keyed flights, poisoned failed flights, global cycle state, and unvalidated stale publication.
+- **Changes:** Added deterministic reverse BFS invalidation, per-version shared flights, retryable failures/stale work, stable cycle detection, and atomic graph-to-engine version boundaries with narrow locking.
+- **Commands:** `PYTHONPATH=src python3 -m unittest discover -s tests -v`, `python3 -m compileall -q src`, hash-seed runs, and deterministic event-based concurrency/mutation checks.

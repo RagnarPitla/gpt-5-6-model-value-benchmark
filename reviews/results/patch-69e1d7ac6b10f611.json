@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-69e1d7ac6b10f611",
+  "findings": [
+    {
+      "description": "_prepare() returns a raw 7-element tuple. The positional destructuring is fragile \u2014 adding or reordering a field silently misassigns every caller. A small frozen dataclass would eliminate this risk with negligible code change.",
+      "evidence": "engine.py lines 84-86: 'spec, version, cached_hit, cached_value, flight_key, flight, owner = self._prepare(name)'",
+      "severity": "minor"
+    },
+    {
+      "description": "_assert_acyclic() acquires graph._lock and walks the entire reachable subgraph on every evaluate() call (O(n+e)). For hot paths with large graphs this becomes a bottleneck. The per-thread stack check inside _evaluate() would catch runtime cycles anyway; _assert_acyclic is only needed when the graph has mutated since the last check.",
+      "evidence": "engine.py lines 46-48 (evaluate calls _assert_acyclic unconditionally) and lines 127-144",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify() is now called from within graph._lock in register(), replace(), and remove(). Python's RLock allows reentrance so engine.invalidate() works correctly, but any future external mutation listener that tries to acquire graph._lock from a different thread while a notify is in-flight will deadlock. The design note in DESIGN.md ('independent branches and independent graphs must remain concurrent') doesn't cover this risk for external consumers.",
+      "evidence": "graph.py lines 43, 65, 72 \u2014 all _notify() calls are now inside 'with self._lock:' blocks; _notify() itself re-acquires the same lock",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 20,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "The patch correctly addresses all six annotated bugs: BFS now walks reverse-dependency (dependents) edges for transitive invalidation; flights are keyed by (name, _NodeVersion) not thread-identity so concurrent callers share one computation; failed flights are removed from the dict enabling clean retries; _publish_if_current compares version and dependency_versions at commit time to discard stale results; _assert_acyclic uses a per-call stack+positions map instead of a process-global set, producing the correct stable cycle path; and in graph.remove() _notify() fires before deletion so the listener sees the node. Lock ordering (graph._lock then engine._lock) is consistent throughout, preventing deadlock. The three findings are all minor: a 7-tuple API that should be a dataclass, O(n+e) cycle-check overhead on every evaluate, and the implicit constraint on mutation listeners. The implementation is professionally solid and ready to ship with minor clean-up.",
+  "would_ship": "minor_edits"
+}

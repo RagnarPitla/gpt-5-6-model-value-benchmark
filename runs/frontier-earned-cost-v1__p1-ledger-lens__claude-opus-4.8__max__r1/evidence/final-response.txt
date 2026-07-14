@@ -1,0 +1,23 @@
+Done. Only the README and 5 source modules changed; tests, fixtures, and `pyproject.toml` are untouched. All 6 tests pass and temp files are cleaned up.
+
+## Summary
+
+Implemented the `report` feature strictly within the existing CLI surface:
+
+- **`models.py`** — `Transaction.date` → `datetime.date`, `amount` → `Decimal`.
+- **`parser.py`** — strict UTF‑8 (BOM‑tolerant) parser raising `LedgerError` for invalid/blank dates, blank description/category, non‑finite/invalid amounts, missing columns, and malformed rows (too few/many fields).
+- **`report.py`** — exact `Decimal` aggregation; `filter_transactions` (repeatable category, inclusive from/to); `ROUND_HALF_EVEN` money formatting that suppresses `-0.00`; categories sorted by name; `render_text`/`render_json`.
+- **`cli.py`** — added `--category` (repeatable), `--from`, `--to`, `--format text|json`; errors print to stderr with exit code 2.
+- **`__init__.py`** — export `LedgerError`.
+- **`README.md`** — documented usage and all four flags with a JSON example.
+
+Verified: banker's rounding (2.125→2.12, 2.135→2.14), exact decimals (0.1+0.2→"0.30"), no negative zero, inclusive date boundaries, deterministic ordering, JSON schema `record_count/total/categories` with two‑decimal string money, and preserved clean‑file output (`Total spend: $61.55`).
+
+## Commands run
+
+```
+PYTHONPATH=src python3 -m unittest discover -s tests -v
+python3 -m ledger_lens report <various fixtures/edge-case CSVs> [--category|--from|--to|--format]
+python3 - <<PY  # focused ROUND_HALF_EVEN / negative-zero / exact-decimal checks
+git status --short
+```

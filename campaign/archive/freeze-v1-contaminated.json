@@ -1,0 +1,32 @@
+{
+  "campaign_id": "frontier-earned-cost-v1",
+  "created_at": "2026-07-13T01:41:08.382278+00:00",
+  "matrix_sha256": "708ce163cbb90a0e9efac955efae8c613927b4f10e92fe34ccbfe8f9172d1f6c",
+  "projects": {
+    "p1-ledger-lens": {
+      "manifest_sha256": "d4f951adb2357fc4100bc2af656ef9e20dc32165e104fdb4273505d83d53b873",
+      "private_evaluator_sha256": "6435c9fef0b106ce870dbb05eec3aeaad6200f0409e130847df58319757a0209",
+      "prompt_sha256": "a127a95592187cf61f730c3ccea4ee960ca893b10192473c6c7e3d9adae36ee7",
+      "starter_sha256": "319cda368d4aa5ba0d5356b406a4f3bccf201ae75956f24333304a862b2b7c1c"
+    },
+    "p2-webhook-workbench": {
+      "manifest_sha256": "c62102606673bfc70dd53866ae4a71b7afce5537a424010b1314b8ff28b685b3",
+      "private_evaluator_sha256": "da2e99b5f1d4c6adcf1d21bd56b17c0e7db42932444fb0cf20cee55be1f29065",
+      "prompt_sha256": "fd6285e512495057bf5af55bf8579f3f7b29ad6953f53aacae267d8a5fda6a97",
+      "starter_sha256": "f71c307161fcc59e4e65d306456a44879b7973c0662a1c3cfce777e87496c508"
+    },
+    "p3-incremental-graph-debug": {
+      "manifest_sha256": "95f9a30bffc7a5f00c356ca7a80bbcbd33f007aeb4e9afbaf54b75dff0376d5c",
+      "private_evaluator_sha256": "57158002135ac633be19fe68c087e1811e75441c9a5dda3164e28f5466431c5b",
+      "prompt_sha256": "fc523b3dcb1862d60542f21bb9ab12479a1a4c12ebb1b385a3af3ab742b0603d",
+      "starter_sha256": "7e4586263c1c15a266637c8f5823c7b0d95e7803eab0cdc66fb4b1770b366b94"
+    },
+    "p4-browser-reconciliation": {
+      "manifest_sha256": "0cd40e7844bc2b2eb8d0d4079ecda08a508eee522307b3c3ac40028ed08e1c5b",
+      "private_evaluator_sha256": "23f85cce25aebe516e791b81d2600a1448d4aae785ad01e3c52bc6aba1c5f325",
+      "prompt_sha256": "7f14a2183f740cde22f78099f55b5a04984e5e5fe5b10489747f8decb4cb3f73",
+      "starter_sha256": "e181fb128e27b9dc78cc57765b51595b7e62742e8ca5ea2935c28c3147920d95"
+    }
+  },
+  "schema_version": "1.0.0"
+}

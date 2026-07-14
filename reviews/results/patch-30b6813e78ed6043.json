@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-30b6813e78ed6043",
+  "findings": [
+    {
+      "description": "A job left in DELIVERING state by a mid-flight crash is permanently stuck. _claim only accepts QUEUED or WAITING; no startup sweep resets stranded DELIVERING jobs to WAITING.",
+      "evidence": "src/worker.js _claim(): `if (!job || (job.state !== JOB_STATES.QUEUED && job.state !== JOB_STATES.WAITING)) return null;` \u2014 DELIVERING is explicitly excluded, and validateState allows DELIVERING as a valid persisted state.",
+      "severity": "minor"
+    },
+    {
+      "description": "outcome.networkError is set to a boolean (isNetworkError(error)) rather than unconditionally true. When any non-NetworkError is thrown by transport, the boolean is false, classifyOutcome sees no status and returns permanent failure instead of retrying. Per the transport contract this shouldn't occur, but the pattern is surprising and fragile.",
+      "evidence": "src/worker.js _deliver(): `const outcome = error ? { networkError: isNetworkError(error) } : { status };`",
+      "severity": "minor"
+    },
+    {
+      "description": "validateJob does not validate url, event, createdAt, updatedAt, result, or deadLetter fields, so a partially-corrupt or forward-schema job can pass validation and cause downstream errors.",
+      "evidence": "src/schema.js validateJob(): checks only id, seq, state, attempts, history, nextAttemptAt.",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 30,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 3,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, well-scoped patch that closes all six documented gaps: idempotency deduplication, atomic file writes, full-state persistence, exponential backoff schedule, dead-lettering after MAX_ATTEMPTS, 408/429 retryability, FIFO ordering, claim-before-deliver, and sanitized status output. Code follows existing conventions precisely with no unnecessary additions. Two minor robustness gaps worth addressing before production use: DELIVERING-state jobs become permanently stuck after a crash-between-claim-and-deliver, and the boolean networkError pattern is fragile. Both are quick fixes (~30 min combined) and the overall implementation quality is high.",
+  "would_ship": "minor_edits"
+}

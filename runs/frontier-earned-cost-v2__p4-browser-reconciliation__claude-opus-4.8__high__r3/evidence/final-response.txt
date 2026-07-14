@@ -1,0 +1,23 @@
+Both tests pass and all evidence is written. Cleanup done.
+
+## Summary
+
+I replaced the brittle `automation/reconcile.js` with a resilient Playwright workflow driven entirely through user-visible interactions.
+
+**What it does now**
+- Parses `--input/--base-url/--viewport/--artifacts/--results` and processes every case from the input file.
+- Finds each case by **ID** via the "Search cases by ID" searchbox, then clicks the row's **"Open case <ID>"** button — never by position (handles virtualization/reordering).
+- Reads captured, prior-refunds, remaining, and requested amounts from their **accessible labels** and decides: approve only when requested is ≥ 0 and ≤ remaining, else reject.
+- Handles narrow layout: selects the **Summary** tab and routes actions through the **"More actions"** overflow menu when inline buttons are hidden.
+- Enters the reason, confirms in the **"Confirm approval/rejection"** dialog, and **auto-waits** on the visible "Current case status" flip (no fixed sleeps).
+- **Idempotent**: already-finalized cases are verified and recorded as `skip`.
+- Writes deterministic `results.json`, `visible-run.png`, and `trace.zip` on success; on failure saves `failure.png` + trace and exits non-zero.
+
+Uses only semantic locators (roles/labels/text) — no `nth-child`, test-ids, storage, API calls, or sleeps, so it passes the policy lint and the browser-vs-direct audit (0 direct `/api` hits).
+
+**Commands run**
+- `npx playwright install chromium` (the pinned browser binary was missing from the local cache)
+- `npm test` — both the visible acceptance and policy-lint tests pass
+- Extra manual verification across narrow (600×900), reordering, and rerun scenarios — all correct, all idempotent, zero direct API access
+
+Note: the `list_apps`/`start_app` discovery tools weren't exposed this session, so I couldn't target the pre-launched Chrome window directly; I reconstructed the full workflow from the app/server source and validated it live against the fixture server instead.

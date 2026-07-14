@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-b5741b24a79cd6c3",
+  "findings": [
+    {
+      "description": "Removed nodes leave orphaned _generation (and potentially _flights) entries in the engine, causing a slow memory leak in long-lived engines with high node churn.",
+      "evidence": "engine.py: invalidate() populates self._generation[name] but there is no cleanup path when graph.remove() is called; _generation.pop() is never invoked on removal.",
+      "severity": "minor"
+    },
+    {
+      "description": "spec.revision is included in the flight key alongside generation, but every graph.replace() increments both atomically via the mutation listener, making revision redundant in the key. Harmless but may confuse future maintainers.",
+      "evidence": "engine.py line 91: flight_key = (name, generation, spec.revision)",
+      "severity": "minor"
+    },
+    {
+      "description": "_notify is called inside remove() before del self._nodes[name], meaning the engine's invalidate listener sees the node still present in the graph during its _reverse_closure traversal. Functionally correct (RLock, no dependents guard above), but counter-intuitive ordering.",
+      "evidence": "graph.py remove(): self._notify(name) precedes del self._nodes[name]",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "Clean, surgical fix of all six documented bugs. The evaluation plan snapshot (locking specs and generations atomically), the revised flight key enabling true cross-thread sharing, the post-computation generation re-check, and the proper DFS cycle detector all trace through correctly against every regression test. Lock ordering is consistent throughout (graph lock before engine lock). The only actionable debt is that removed nodes leave stale _generation entries in the engine, a minor memory leak for long-lived engines. Ready to ship as-is; the 15-minute estimate covers adding a cleanup call in invalidate or a remove hook.",
+  "would_ship": "yes"
+}

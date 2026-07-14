@@ -1,0 +1,19 @@
+All 6 visible tests pass and scratch files are cleaned up. Feature complete.
+
+## Summary
+
+Implemented the durable delivery feature across `src/` without touching tests, fixtures, package files, or exported names:
+
+- **Idempotency** (`queue.js`): `enqueue` now checks the persisted idempotency index and returns the existing job for a repeated non-empty key — surviving restart since the index is durable.
+- **Durable state + atomic writes** (`store.js`): persist full job records (attempts, history, result, dead-letter); `commit` stages to a unique temp file and `renameSync`s into place; `_load` fails closed on malformed JSON and never clobbers the corrupt file.
+- **Retry classification** (`schema.js`): retry network errors, 408, 429, and 5xx; all other 4xx are permanent. Added `JOB_STATES.DEAD_LETTER = 'dead_letter'` and real `validateState`.
+- **Backoff + dead-letter** (`worker.js`): 1s/2s/4s after the 1st/2nd/3rd failed attempt via the injected clock; after 4 attempts (or a permanent response) → `dead_letter` with a final summary.
+- **Concurrency + FIFO** (`worker.js`): jobs are atomically claimed into `delivering` before any await, so overlapping ticks never double-deliver; ready ties break by sequence (FIFO).
+- **Deterministic status** (`cli.js`): removed the absolute-path leak and raw stacks.
+- Updated `README.md` to reflect completed behavior.
+
+Transport, clock, and store remain injectable; no dependencies or network added.
+
+Commands run:
+- `npm test` (baseline and after — 6/6 pass)
+- `node .scratch/verify.mjs` (throwaway end-to-end contract checks, then removed)

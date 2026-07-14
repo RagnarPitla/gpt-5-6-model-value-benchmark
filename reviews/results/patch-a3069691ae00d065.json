@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-a3069691ae00d065",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "Exemplary replacement of the brittle starter. Every TODO from the original is fully addressed: all cases from --input are processed serially; approve/reject is derived solely from the visible amounts using integer-cent arithmetic; reruns are idempotent with a meaningful consistency check; virtualized/reordered rows are found via the search box rather than positional CSS; both wide and narrow layouts are handled (inline buttons \u2192 'More actions' overflow menu fallback); all waits use Playwright's built-in auto-wait rather than fixed sleeps; a Playwright trace and screenshot are saved on success, a diagnostic screenshot on failure, and browser/context cleanup uses Promise.allSettled so teardown never silently swallows errors. All semantic locators align exactly with the stable ARIA surface documented in app.js (roles, aria-labels, headings, dialog names). The code passes the policy lint with no violations. Function decomposition is tight and named descriptively; no superfluous abstractions were introduced.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-aeab0d5cd454581b",
+  "findings": [
+    {
+      "description": "Parameter shadowing inside _exact_sum: `amounts = nonzero_amounts` rebinds the function parameter, reducing readability without benefit.",
+      "evidence": "report.py _exact_sum(), line `amounts = nonzero_amounts`",
+      "severity": "minor"
+    },
+    {
+      "description": "_exact_sum and format_currency implement bespoke decimal-context precision arithmetic (computing min_exponent, max_adjusted, carry_digits, localcontext) that is over-engineered for normal monetary amounts. A fixed high precision (e.g., prec=28) would be exact for all realistic ledger inputs and far easier to verify.",
+      "evidence": "report.py _exact_sum() lines 47-61, format_currency() lines 92-100",
+      "severity": "minor"
+    },
+    {
+      "description": "category and description values are stored with raw whitespace; a CSV column value of ` Food ` would not match `--category Food`, and a leading-space description would appear verbatim in output.",
+      "evidence": "parser.py _parse_rows(), Transaction construction uses values['description'] and values['category'] without .strip()",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 87.5,
+  "repair_minutes": 15,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "A thorough, well-structured implementation that satisfies every task requirement: correct decimal arithmetic with ROUND_HALF_EVEN, BOM-tolerant UTF-8 parsing, comprehensive CSV validation (blank fields, bad dates, non-finite amounts, column count mismatches), all four CLI flags, deterministic category ordering, negative-zero guarding, correct exit-code-2 error paths, accurate README examples, and backward-compatible text output. The only material concern is that _exact_sum and format_currency carry non-trivial bespoke precision-management machinery (localcontext, Emax/Emin tuning) that is hard to audit and unnecessary for realistic monetary values; a fixed-precision context would be simpler and equally correct. Minor code smell: parameter shadowing in _exact_sum. Shippable as-is.",
+  "would_ship": "yes"
+}

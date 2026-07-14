@@ -1,0 +1,372 @@
+diff --git a/src/incremental_graph/engine.py b/src/incremental_graph/engine.py
+index fafa8dc..e14a29a 100644
+--- a/src/incremental_graph/engine.py
++++ b/src/incremental_graph/engine.py
+@@ -1,28 +1,32 @@
+ from __future__ import annotations
+ 
+ from dataclasses import dataclass, field
+-from threading import Event, RLock, get_ident, local
++from threading import Event, RLock
+ from typing import Any, Callable, Iterable
+ 
+ from .errors import CycleError
+-from .graph import Graph
+-
+-
+-_CYCLE_CHECK_VISITING: set[str] = set()
++from .graph import Graph, NodeSpec
+ 
+ 
+ @dataclass
+ class _CacheRecord:
+     value: Any
+     generation: int
++    revision: int
+ 
+ 
+ @dataclass
+ class _Flight:
+     generation: int
++    revision: int
+     done: Event = field(default_factory=Event)
+     value: Any = None
+     error: BaseException | None = None
++    stale: bool = False
++
++
++class _RetryEvaluation(Exception):
++    pass
+ 
+ 
+ class IncrementalEngine:
+@@ -31,97 +35,149 @@ class IncrementalEngine:
+         self._lock = RLock()
+         self._cache: dict[str, _CacheRecord] = {}
+         self._generation: dict[str, int] = {}
+-        self._flights: dict[tuple[int, str], _Flight] = {}
++        self._flights: dict[tuple[str, int, int], _Flight] = {}
+         self._wait_observer: Callable[[str], None] | None = None
+         self._before_publish: Callable[[str, int], None] | None = None
+-        self._local = local()
+-        graph.add_mutation_listener(self.invalidate)
++        graph._add_synchronized_mutation_listener(self._on_graph_mutation)
+ 
+     def evaluate(self, name: str) -> Any:
+-        self._assert_acyclic(name)
+-        return self._evaluate(name)[0]
++        while True:
++            plan = self.graph._evaluation_plan(name)
++            self._assert_acyclic(name, plan)
++            try:
++                return self._evaluate(name, plan)
++            except _RetryEvaluation:
++                continue
+ 
+     def evaluate_many(self, names: Iterable[str]) -> dict[str, Any]:
+         return {name: self.evaluate(name) for name in names}
+ 
+     def invalidate(self, name: str) -> tuple[str, ...]:
+-        # BUG: this branch walks dependencies, not reverse dependencies.
+-        pending = {name}
+-        invalidated: list[str] = []
+-        while pending:
+-            current = pending.pop()
+-            invalidated.append(current)
+-            pending.update(self.graph.dependencies(current))
++        invalidated = self.graph._invalidation_order(name)
++        self._invalidate_names(invalidated)
++        return invalidated
++
++    def _on_graph_mutation(self, name: str) -> None:
++        invalidated = self.graph._invalidation_order(name, allow_missing=True)
++        self._invalidate_names(invalidated)
++
++    def _invalidate_names(self, invalidated: tuple[str, ...]) -> None:
+         with self._lock:
+             for current in invalidated:
+                 self._generation[current] = self._generation.get(current, 0) + 1
+                 self._cache.pop(current, None)
+-        return tuple(invalidated)
+-
+-    def _evaluate(self, name: str) -> tuple[Any, int]:
+-        stack = getattr(self._local, "stack", None)
+-        if stack is None:
+-            stack = self._local.stack = []
+-        if name in stack:
+-            start = stack.index(name)
+-            path = tuple(stack[start:]) + (name,)
+-            raise CycleError(path)
+-        stack.append(name)
+-        try:
++
++    def _evaluate(self, name: str, plan: dict[str, NodeSpec]) -> Any:
++        spec = plan[name]
++        with self.graph._locked_revision(name, spec.revision) as current:
++            if not current:
++                raise _RetryEvaluation
+             with self._lock:
+                 generation = self._generation.get(name, 0)
+                 cached = self._cache.get(name)
+-                if cached is not None and cached.generation == generation:
+-                    return cached.value, generation
+-
+-                # BUG: thread identity prevents callers from sharing a flight.
+-                flight_key = (get_ident(), name)
++                if (
++                    cached is not None
++                    and cached.generation == generation
++                    and cached.revision == spec.revision
++                ):
++                    return cached.value
++
++                flight_key = (name, generation, spec.revision)
+                 flight = self._flights.get(flight_key)
+                 if flight is None:
+-                    flight = _Flight(generation)
++                    flight = _Flight(generation, spec.revision)
+                     self._flights[flight_key] = flight
+                     owner = True
+                 else:
+                     owner = False
+ 
+-            if not owner:
+-                if self._wait_observer is not None:
+-                    self._wait_observer(name)
+-                flight.done.wait()
+-                if flight.error is not None:
+-                    raise flight.error
+-                return flight.value, flight.generation
++        if not owner:
++            if self._wait_observer is not None:
++                self._wait_observer(name)
++            flight.done.wait()
++            if flight.stale:
++                raise _RetryEvaluation
++            if flight.error is not None:
++                raise flight.error
++            return flight.value
+ 
+-            spec = self.graph.snapshot(name)
+-            values = [self._evaluate(dependency)[0] for dependency in spec.dependencies]
+-            try:
+-                value = spec.compute(*values)
+-                if self._before_publish is not None:
+-                    self._before_publish(name, generation)
+-            except BaseException as error:
+-                # BUG: the failed placeholder remains and poisons future retries.
+-                flight.error = error
+-                flight.done.set()
+-                raise
+-
+-            # BUG: mutation may have made this value obsolete while it computed.
++        try:
++            values = [self._evaluate(dependency, plan) for dependency in spec.dependencies]
++            value = spec.compute(*values)
++            if self._before_publish is not None:
++                self._before_publish(name, generation)
++        except _RetryEvaluation:
++            self._complete_stale(flight_key, flight)
++            raise
++        except BaseException as error:
++            if not self._complete_error_if_current(
++                name, spec.revision, generation, flight_key, flight, error
++            ):
++                raise _RetryEvaluation from None
++            raise
++
++        with self.graph._locked_revision(name, spec.revision) as current:
+             with self._lock:
+-                self._cache[name] = _CacheRecord(value, generation)
++                if not current or self._generation.get(name, 0) != generation:
++                    self._finish_stale_locked(flight_key, flight)
++                    raise _RetryEvaluation
++                self._cache[name] = _CacheRecord(value, generation, spec.revision)
+                 self._flights.pop(flight_key, None)
+                 flight.value = value
+                 flight.done.set()
+-            return value, generation
+-        finally:
+-            stack.pop()
+-
+-    def _assert_acyclic(self, name: str) -> None:
+-        # BUG: this process-global set conflates concurrent checks and loses path order.
+-        if name in _CYCLE_CHECK_VISITING:
+-            path = tuple(sorted(_CYCLE_CHECK_VISITING, reverse=True)) + (name,)
+-            raise CycleError(path)
+-        _CYCLE_CHECK_VISITING.add(name)
+-        try:
+-            for dependency in self.graph.dependencies(name):
+-                self._assert_acyclic(dependency)
+-        finally:
+-            _CYCLE_CHECK_VISITING.discard(name)
++        return value
++
++    def _complete_stale(
++        self, flight_key: tuple[str, int, int], flight: _Flight
++    ) -> None:
++        with self._lock:
++            self._finish_stale_locked(flight_key, flight)
++
++    def _finish_stale_locked(
++        self, flight_key: tuple[str, int, int], flight: _Flight
++    ) -> None:
++        if self._flights.get(flight_key) is flight:
++            self._flights.pop(flight_key)
++        flight.stale = True
++        flight.done.set()
++
++    def _complete_error_if_current(
++        self,
++        name: str,
++        revision: int,
++        generation: int,
++        flight_key: tuple[str, int, int],
++        flight: _Flight,
++        error: BaseException,
++    ) -> bool:
++        with self.graph._locked_revision(name, revision) as current:
++            with self._lock:
++                if not current or self._generation.get(name, 0) != generation:
++                    self._finish_stale_locked(flight_key, flight)
++                    return False
++                if self._flights.get(flight_key) is flight:
++                    self._flights.pop(flight_key)
++                flight.error = error
++                flight.done.set()
++                return True
++
++    def _assert_acyclic(self, name: str, plan: dict[str, NodeSpec]) -> None:
++        visited: set[str] = set()
++        positions: dict[str, int] = {}
++        path: list[str] = []
++
++        def visit(current: str) -> None:
++            if current in positions:
++                start = positions[current]
++                raise CycleError(tuple(path[start:]) + (current,))
++            if current in visited:
++                return
++            positions[current] = len(path)
++            path.append(current)
++            for dependency in plan[current].dependencies:
++                visit(dependency)
++            path.pop()
++            positions.pop(current)
++            visited.add(current)
++
++        visit(name)
+diff --git a/src/incremental_graph/graph.py b/src/incremental_graph/graph.py
+index 0627f37..30f4a6d 100644
+--- a/src/incremental_graph/graph.py
++++ b/src/incremental_graph/graph.py
+@@ -1,8 +1,9 @@
+ from __future__ import annotations
+ 
++from contextlib import contextmanager
+ from dataclasses import dataclass
+ from threading import RLock
+-from typing import Any, Callable, Iterable
++from typing import Any, Callable, Iterable, Iterator
+ 
+ from .errors import NodeExistsError, UnknownNodeError
+ 
+@@ -25,6 +26,7 @@ class Graph:
+         self._nodes: dict[str, NodeSpec] = {}
+         self._dependents: dict[str, set[str]] = {}
+         self._listeners: list[MutationListener] = []
++        self._synchronized_listeners: list[MutationListener] = []
+         self._next_revision = 1
+ 
+     def register(
+@@ -40,6 +42,7 @@ class Graph:
+             self._dependents.setdefault(name, set())
+             for dependency in deps:
+                 self._dependents.setdefault(dependency, set()).add(name)
++            self._notify_synchronized(name)
+         self._notify(name)
+ 
+     def replace(
+@@ -62,6 +65,7 @@ class Graph:
+                 deps,
+                 self._take_revision(),
+             )
++            self._notify_synchronized(name)
+         self._notify(name)
+ 
+     def remove(self, name: str) -> None:
+@@ -73,6 +77,7 @@ class Graph:
+             self._dependents.pop(name, None)
+             for dependency in spec.dependencies:
+                 self._dependents[dependency].discard(name)
++            self._notify_synchronized(name)
+         self._notify(name)
+ 
+     def snapshot(self, name: str) -> NodeSpec:
+@@ -97,12 +102,66 @@ class Graph:
+         with self._lock:
+             self._listeners.append(listener)
+ 
++    def _add_synchronized_mutation_listener(self, listener: MutationListener) -> None:
++        with self._lock:
++            self._synchronized_listeners.append(listener)
++
++    def _evaluation_plan(self, name: str) -> dict[str, NodeSpec]:
++        with self._lock:
++            self._get_unlocked(name)
++            plan: dict[str, NodeSpec] = {}
++            pending = [name]
++            while pending:
++                current = pending.pop()
++                if current in plan:
++                    continue
++                spec = self._get_unlocked(current)
++                plan[current] = spec
++                pending.extend(reversed(spec.dependencies))
++            return plan
++
++    def _invalidation_order(
++        self, name: str, *, allow_missing: bool = False
++    ) -> tuple[str, ...]:
++        with self._lock:
++            if name not in self._nodes:
++                if allow_missing:
++                    return (name,)
++                self._get_unlocked(name)
++
++            order = {node: index for index, node in enumerate(self._nodes)}
++            frontier = [name]
++            seen = {name}
++            invalidated: list[str] = []
++            while frontier:
++                invalidated.extend(frontier)
++                next_frontier: set[str] = set()
++                for current in frontier:
++                    for dependent in self._dependents[current]:
++                        if dependent not in seen:
++                            next_frontier.add(dependent)
++                frontier = sorted(next_frontier, key=order.__getitem__)
++                for dependent in frontier:
++                    if dependent not in seen:
++                        seen.add(dependent)
++            return tuple(invalidated)
++
++    @contextmanager
++    def _locked_revision(self, name: str, revision: int) -> Iterator[bool]:
++        with self._lock:
++            spec = self._nodes.get(name)
++            yield spec is not None and spec.revision == revision
++
+     def _notify(self, name: str) -> None:
+         with self._lock:
+             listeners = tuple(self._listeners)
+         for listener in listeners:
+             listener(name)
+ 
++    def _notify_synchronized(self, name: str) -> None:
++        for listener in tuple(self._synchronized_listeners):
++            listener(name)
++
+     def _get_unlocked(self, name: str) -> NodeSpec:
+         try:
+             return self._nodes[name]

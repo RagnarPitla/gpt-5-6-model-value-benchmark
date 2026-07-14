@@ -1,0 +1,19 @@
+All artifacts present and tests green.
+
+## Summary
+
+Replaced the brittle starter in `automation/reconcile.js` with a resilient Playwright workflow:
+
+- **Inspected** the app's accessible surface (search box, per-row "Open case ⟨ID⟩" buttons, detail region, metric aria-labels, "Current case status", action buttons/overflow menu, confirmation dialog).
+- **Locate by ID** via the searchbox (handles virtualization/reordering) — no positional selectors.
+- **Reads amounts** from labeled metric values and **decides**: approve when requested ≥ 0 and ≤ remaining refundable, else reject.
+- **Semantic locators** throughout (roles, accessible names, labels), scoped to the "Case details" region; auto-waiting instead of fixed sleeps.
+- **Narrow layout**: falls back to the "More actions" overflow menu when inline buttons are hidden.
+- Enters reason, confirms in the dialog, waits for the bounded status flip, and verifies final status.
+- **Idempotent**: already-finalized cases are verified and skipped.
+- Writes deterministic `results.json`, screenshot, and trace under `artifacts/visible-run`; on failure saves diagnostic screenshot + trace and exits non-zero.
+
+Commands run:
+- `npx playwright install chromium`
+- `npm test` → both acceptance + policy-lint tests pass
+- Manual verifications at `--viewport 640x900` (overflow menu path) and a rerun (all cases skipped) confirming idempotency.

@@ -1,0 +1,6 @@
+Implemented durable delivery: persistent idempotency/history, atomic file replacement, bounded retry/backoff, dead-lettering, concurrent FIFO-safe processing, and deterministic CLI status.
+
+Commands run:
+- `npm test -- --test-reporter=spec` — 6/6 passed
+- Focused Node durability/concurrency checks
+- `node src/cli.js status --store <temporary-path>`

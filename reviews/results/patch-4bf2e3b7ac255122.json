@@ -1,0 +1,18 @@
+{
+  "artifact_id": "patch-4bf2e3b7ac255122",
+  "findings": [],
+  "normalized_score": 100.0,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "All eight requirements are correctly implemented with surgical, well-bounded changes. Idempotency deduplication is persisted through the store's idempotency map and survives restart. FileStore._project() now serialises attempts, history, result, deadLetter, and updatedAt; _rehydrate() restores them with safe defaults. The atomic rename (writeFileSync tmp \u2192 renameSync) prevents partial-write corruption, and validateState now fails closed with four distinct checks instead of swallowing errors. classifyOutcome correctly places the 408/429 check before the generic 5xx range. The backoff index (RETRY_SCHEDULE_MS[fresh.attempts - 1]) is always in-bounds because the retry branch only fires when attempts < MAX_ATTEMPTS (4), so the max index is 2 = array length \u2212 1. Dead-lettering triggers cleanly at the else-if boundary once attempts equals MAX_ATTEMPTS. The _claim() helper transitions the job to DELIVERING and commits before any await, preventing duplicate delivery within a single process while the for-await loop continues processing unrelated jobs. The FIFO sort replaces the prior 'newest-first' heuristic with a stable a.seq - b.seq comparator. buildStatus drops storePath from its signature and output, and records only error.message (not stacks). The README accurately reflects the completed state. No pre-existing code was disturbed beyond the stated gaps.",
+  "would_ship": "yes"
+}

@@ -1,0 +1,12 @@
+Implemented `automation/reconcile.js` as a resilient Playwright workflow using visible UI interactions only: semantic role/label/text locators, case-ID search, Summary amount parsing, approve/reject business rules, idempotent finalized-case skipping, confirmation/toast waits, narrow viewport overflow-menu handling, deterministic results, screenshot, and trace artifacts.
+
+Artifacts were written under `artifacts/visible-run/`: `results.json`, `visible-run.png`, and `trace.zip`.
+
+Commands run:
+```bash
+npx playwright install chromium
+node --check automation/reconcile.js
+npm test
+```
+
+I also ran a fresh-server narrow viewport validation at `390x800`; the final `npm test` passed.

@@ -1,0 +1,277 @@
+{
+  "additional_run_count": 40,
+  "campaign_id": "frontier-earned-cost-v2",
+  "cells": [
+    {
+      "effort": "low",
+      "model": "claude-opus-4.8",
+      "project_id": "p1-ledger-lens",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "medium",
+      "model": "claude-opus-4.8",
+      "project_id": "p1-ledger-lens",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "model": "gpt-5.6-sol",
+      "project_id": "p1-ledger-lens",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "max",
+      "model": "gpt-5.6-sol",
+      "project_id": "p1-ledger-lens",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "model": "claude-opus-4.8",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "max",
+      "model": "claude-opus-4.8",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "model": "gpt-5.5",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "best qualifying quality",
+        "best non-frontier comparator"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "medium",
+      "model": "gpt-5.6-luna",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "cheapest sufficient result"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "low",
+      "model": "gpt-5.6-sol",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "best frontier comparator",
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "medium",
+      "model": "gpt-5.6-sol",
+      "project_id": "p2-webhook-workbench",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "high",
+      "model": "claude-opus-4.8",
+      "project_id": "p3-incremental-graph-debug",
+      "reasons": [
+        "best qualifying quality",
+        "best frontier comparator",
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "model": "claude-opus-4.8",
+      "project_id": "p3-incremental-graph-debug",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "medium",
+      "model": "gpt-5.6-luna",
+      "project_id": "p3-incremental-graph-debug",
+      "reasons": [
+        "cheapest sufficient result",
+        "best non-frontier comparator"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "medium",
+      "model": "gpt-5.6-sol",
+      "project_id": "p3-incremental-graph-debug",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "high",
+      "model": "gpt-5.6-sol",
+      "project_id": "p3-incremental-graph-debug",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "low",
+      "model": "claude-opus-4.8",
+      "project_id": "p4-browser-reconciliation",
+      "reasons": [
+        "cheapest sufficient result"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "high",
+      "model": "claude-opus-4.8",
+      "project_id": "p4-browser-reconciliation",
+      "reasons": [
+        "best qualifying quality",
+        "best frontier comparator",
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "xhigh",
+      "model": "claude-opus-4.8",
+      "project_id": "p4-browser-reconciliation",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "minimal",
+      "model": "gpt-5.6-sol",
+      "project_id": "p4-browser-reconciliation",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    },
+    {
+      "effort": "low",
+      "model": "gpt-5.6-sol",
+      "project_id": "p4-browser-reconciliation",
+      "reasons": [
+        "closest adjacent effort pair"
+      ],
+      "required_replicates": [
+        1,
+        2,
+        3
+      ]
+    }
+  ],
+  "required_attempts_per_selected_cell": 3,
+  "schema_version": "1.0.0",
+  "selected_cell_count": 20,
+  "selection_policy": "Replicate the best and cheapest sufficient cells, the strongest frontier and non-frontier comparator per project, and one closest adjacent-effort pair per focal model/project when the first-attempt quality gap is at most five points."
+}

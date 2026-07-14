@@ -1,0 +1,29 @@
+{
+  "artifact_id": "patch-bc7fa7afaa4a6b66",
+  "findings": [
+    {
+      "description": "The local variable `mine` (line 120 of engine.py) is terse and requires careful reading to understand it means 'this flight object is still the one registered for this name, so we are responsible for removing it'. A name like `is_registered_flight` would make the invariant self-documenting.",
+      "evidence": "engine.py: `mine = self._flights.get(name) is flight` / `if mine: del self._flights[name]`",
+      "severity": "minor"
+    },
+    {
+      "description": "`_assert_acyclic` is called at the start of every `evaluate` call, performing a full DFS of dependencies under the graph lock (briefly per node) even when the graph is known-acyclic. For deep or wide graphs called in hot paths this could be noticeable, though it is functionally correct and the runtime stack check in `_evaluate` remains the authoritative guard.",
+      "evidence": "engine.py: `def evaluate(self, name): self._assert_acyclic(name); return self._evaluate(name)[0]`",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 91.67,
+  "repair_minutes": 0,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 4
+  },
+  "summary": "The patch cleanly addresses all five annotated bugs: (1) invalidation now traverses reverse dependents via BFS giving deterministic breadth-first order; (2) in-flight deduplication keyed by name rather than thread identity enables cross-thread sharing; (3) failed flights are deleted from the registry so the next caller retries; (4) the post-computation generation check with the `obsolete` flag prevents stale results from being published or returned to waiters; (5) `_check_acyclic` uses call-local path and verified state instead of a process-global set, making it thread-safe and order-stable. The lock discipline is correct\u2014no engine lock is held during user computation or while threads wait. All test scenarios (transitive invalidation, diamond, cycle path, exception retry, stable order, concurrency) are satisfied by inspection. The only friction is moderate cognitive load in the owner/waiter branching and the terse `mine` variable.",
+  "would_ship": "yes"
+}

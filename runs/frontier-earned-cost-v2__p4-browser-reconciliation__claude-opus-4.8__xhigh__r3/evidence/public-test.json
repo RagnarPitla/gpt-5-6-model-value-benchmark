@@ -1,0 +1,7 @@
+{
+  "command": "npm test",
+  "duration_ms": 5090,
+  "exit_code": 0,
+  "output": "public-test.log",
+  "timed_out": false
+}

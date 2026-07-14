@@ -1,0 +1,97 @@
+{
+  "analysis_included": true,
+  "artifacts": {
+    "diff": "evidence/final.diff",
+    "evaluation": "evidence/evaluation.json",
+    "final_response": "evidence/final-response.txt",
+    "otel": "evidence/otel.jsonl",
+    "policy_audit": "evidence/policy-audit.json",
+    "public_test": "evidence/public-test.json",
+    "source_archive": "evidence/source.tar.gz",
+    "transcript": "evidence/transcript.jsonl"
+  },
+  "campaign_id": "frontier-earned-cost-v2",
+  "cell_id": "frontier-earned-cost-v2__p2-webhook-workbench__gpt-5.6-sol__xhigh__r1",
+  "changed_paths": [
+    "README.md",
+    "src/cli.js",
+    "src/queue.js",
+    "src/schema.js",
+    "src/store.js",
+    "src/transport.js",
+    "src/worker.js"
+  ],
+  "copilot_exit_code": 0,
+  "evaluation_summary": {
+    "critical_failures": [],
+    "failed": 2,
+    "passed": 29,
+    "score": 92.22
+  },
+  "hashes": {
+    "harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+    "manifest_sha256": "c62102606673bfc70dd53866ae4a71b7afce5537a424010b1314b8ff28b685b3",
+    "prompt_sha256": "fd6285e512495057bf5af55bf8579f3f7b29ad6953f53aacae267d8a5fda6a97",
+    "starter_sha256": "94899c23b67407c680811ff84a135663107c18ccbc3ce8ef2aca9a2f6ec547c1"
+  },
+  "model": "gpt-5.6-sol",
+  "observed_efforts": [
+    "xhigh"
+  ],
+  "policy_audit": {
+    "forbidden_changes": [],
+    "passed": true
+  },
+  "project_id": "p2-webhook-workbench",
+  "public_test": {
+    "command": "npm test",
+    "duration_ms": 451,
+    "exit_code": 0,
+    "output": "public-test.log",
+    "timed_out": false
+  },
+  "replicate": 1,
+  "requested_effort": "xhigh",
+  "run_id": "frontier-earned-cost-v2__p2-webhook-workbench__gpt-5.6-sol__xhigh__r1",
+  "schema_version": "1.0.0",
+  "session_id": "cc32461b-9c0a-48d7-b421-4043d22fcecb",
+  "setup": {
+    "command": "npm ci --ignore-scripts --no-audit --no-fund",
+    "duration_ms": 427,
+    "exit_code": 0,
+    "output": "setup.log",
+    "timed_out": false
+  },
+  "status": "completed",
+  "telemetry": {
+    "cache_creation_input_tokens": 0,
+    "cache_read_input_tokens": 982128,
+    "chat_spans": 23,
+    "cli_session_duration_ms": 648576,
+    "cli_total_api_duration_ms": 641497,
+    "copilot_cost_signal": 23.0,
+    "effort_match": true,
+    "estimated_cost_assumption": "Each chat span is priced from its observed regular, cache-read, cache-creation, and output token classes using the frozen GitHub rates and per-request context tier. Missing cache classes are treated as regular input. Cost is omitted when the observed response model differs from the requested model.",
+    "estimated_token_cost_usd": 2.276319,
+    "input_tokens": 1054173,
+    "model_api_duration_ms": 641497.0,
+    "model_match": true,
+    "otel_cli_duration_delta_ms": 0.0,
+    "output_tokens": 47501,
+    "requested_models": [
+      "gpt-5.6-sol"
+    ],
+    "response_models": [
+      "gpt-5.6-sol"
+    ],
+    "time_to_first_chunk_seconds": null,
+    "tool_calls": 50,
+    "tool_failures": 0
+  },
+  "termination_reason": "agent completed",
+  "timestamps": {
+    "ended_at": "2026-07-13T05:29:56.468533+00:00",
+    "started_at": "2026-07-13T05:19:04.885023+00:00",
+    "wall_duration_ms": 651584
+  }
+}

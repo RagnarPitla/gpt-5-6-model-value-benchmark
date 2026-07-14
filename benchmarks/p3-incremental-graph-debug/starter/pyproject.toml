@@ -1,0 +1,7 @@
+[project]
+name = "incremental-graph-benchmark"
+version = "0.0.0"
+requires-python = ">=3.12"
+
+[tool.unittest]
+start-directory = "tests"

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-0d7c2528f5950aea",
+  "findings": [
+    {
+      "description": "_inFlight is instance-local, so two Worker instances sharing the same store can concurrently deliver the same job. The single-worker assumption is implied but not documented.",
+      "evidence": "src/worker.js: this._inFlight = new Set(); \u2014 no cross-instance exclusion",
+      "severity": "minor"
+    },
+    {
+      "description": "validateState does not check version compatibility; a file written by a future schema version silently loads and may misinterpret fields.",
+      "evidence": "src/schema.js validateState(): version is checked to be a number but not compared against SCHEMA_VERSION",
+      "severity": "minor"
+    },
+    {
+      "description": "JOB_STATES.DELIVERING is exported as a public API constant but is never written to any job; the state is dead. A consuming caller who filters on 'delivering' will never see a match.",
+      "evidence": "src/schema.js: DELIVERING: 'delivering' \u2014 no code path in worker.js sets this state",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 95.83,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 4,
+    "clarity": 4,
+    "correctness_by_inspection": 4,
+    "maintainability": 4,
+    "robustness_by_design": 3,
+    "scope_restraint": 4
+  },
+  "summary": "A clean, thorough completion of all stated gaps. Every required behavior \u2014 idempotency, full persistence, atomic writes, fail-closed loading, correct retry classification, exponential back-off, dead-lettering, FIFO ordering, in-flight exclusion, and safe CLI output \u2014 is implemented correctly and concisely. The patch is tightly scoped, follows the existing injection architecture, and introduces no new dependencies. Three minor issues (undocumented single-worker assumption, no version-range check in validateState, unused DELIVERING constant) are pre-existing or cosmetic and do not affect correctness for the described use case.",
+  "would_ship": "yes"
+}

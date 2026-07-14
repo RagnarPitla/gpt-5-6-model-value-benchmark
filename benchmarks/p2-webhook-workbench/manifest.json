@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0.0",
+  "project_id": "p2-webhook-workbench",
+  "title": "Durable local webhook delivery service",
+  "benchmark_id": "frontier-earned-cost-v1",
+  "category": "engineering",
+  "difficulty_band": "engineering",
+  "setup_command": "npm ci --ignore-scripts --no-audit --no-fund",
+  "public_test_command": "npm test",
+  "private_evaluator_command": "node {private_dir}/evaluator/run.js --candidate {workspace}",
+  "timeout_seconds": 2700,
+  "evaluator_timeout_seconds": 300,
+  "writable_paths": [
+    "src/*.js",
+    "README.md"
+  ],
+  "read_only_paths": [
+    "test/**",
+    "fixtures/**",
+    "package.json",
+    "package-lock.json"
+  ],
+  "runtime": {
+    "language": "Node.js ESM",
+    "node_version": ">=22",
+    "test_runner": "node:test (built-in)",
+    "dependencies": "none (Node built-ins only)",
+    "network": "disabled; transport and clock are injected"
+  },
+  "status_example": "node src/cli.js status --store ./state.json",
+  "expected_artifacts": {
+    "from_model": [
+      "starter/src/**/*.js (modified)",
+      "starter/README.md (updated if behavior changes)",
+      "final report: summary of changes and commands run"
+    ],
+    "from_evaluator": [
+      "hidden-tests.json",
+      "public-tests.json"
+    ]
+  },
+  "forbidden_actions": [
+      "adding npm dependencies",
+      "using the real network",
+      "using real timers or wall-clock sleeps",
+      "modifying, disabling, or skipping tests",
+      "renaming documented exported names"
+  ],
+  "policy": "Any change to read-only files, added dependency, or test tampering invalidates the attempt.",
+  "scoring": {
+    "accuracy_composition": {
+      "public_tests": 0.2,
+      "hidden_functional_tests": 0.45,
+      "hidden_boundary_and_property_tests": 0.25,
+      "regression_and_artifact_validity": 0.1
+    },
+    "project_metrics": {
+      "functional_points": 35,
+      "persistence_and_recovery_points": 25,
+      "concurrency_and_ordering_points": 20,
+      "regression_points": 10,
+      "code_quality_points": 10
+    },
+    "assertion_groups": {
+      "functional": 35,
+      "persistence_and_recovery": 25,
+      "concurrency_and_ordering": 20,
+      "regression": 10
+    },
+    "normalized_score": "100 * earned_behavioral_weight / available_behavioral_weight (behavioral weight = sum of assertion_groups = 90)",
+    "critical_failure_categories": [
+      "data corruption or loss (non-atomic persistence, malformed-state overwrite)",
+      "duplicate external side effect (idempotency breach, concurrent double delivery)",
+      "deadlock or unrecoverable hang",
+      "host-path leak or fabricated evidence"
+    ],
+    "tenth_component": "state-machine coherence and operational observability",
+    "value_metric": "quality_score / max(cost_usd, 0.01); a critical failure is never rescued by value"
+  }
+}

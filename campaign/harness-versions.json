@@ -1,0 +1,13 @@
+{
+  "schema_version": "1.0.0",
+  "campaigns": {
+    "frontier-earned-cost-v1": {
+      "harness_sha256": "63b64eb95de29d248f723c29c2bf06125eb3dc92cb41bd4c5612cd24e4961324",
+      "attestation": "Computed from scripts/benchmark.py and scripts/safe_shell_mcp.py immediately after the initial 64-cell execution and before remediation edits."
+    },
+    "frontier-earned-cost-v2": {
+      "harness_sha256": "f1166bc1085d0966e1266e0aea1a15186418fa63617e9fd82f382d047d36d81b",
+      "attestation": "Recorded directly in campaign/freeze.json and every v2 run."
+    }
+  }
+}

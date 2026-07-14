@@ -1,0 +1,7 @@
+Implemented strict decimal-based CSV reporting with filters, text/JSON output, deterministic categories, and usage documentation.
+
+Commands run:
+- `PYTHONPATH=src python3 -m unittest discover -s tests -v`
+- Focused CLI checks for half-even rounding, negative-zero suppression, non-finite amounts, and malformed rows
+- `PYTHONPATH=src python3 -m compileall -q src`
+- `git diff --check`

@@ -1,0 +1,34 @@
+{
+  "artifact_id": "patch-5fa8ada8038d5b0f",
+  "findings": [
+    {
+      "description": "Redundant `if dependent not in seen` guard inside the BFS frontier loop in `_invalidation_order` \u2014 elements in `next_frontier` were already filtered by the same predicate when added, making the second guard dead code. Harmless but adds confusion.",
+      "evidence": "graph.py lines 143-145: `frontier = sorted(next_frontier, ...); for dependent in frontier: if dependent not in seen: seen.add(dependent)`",
+      "severity": "minor"
+    },
+    {
+      "description": "`_RetryEvaluation` is exception-based control flow for retry signaling; unusual pattern that increases cognitive load, though it is entirely internal and well-contained by the `while True / except _RetryEvaluation` loop in `evaluate()`.",
+      "evidence": "engine.py line 28-29 and lines 43-50",
+      "severity": "minor"
+    },
+    {
+      "description": "The locking invariant (`graph._lock` always acquired before `engine._lock`) is nowhere documented in-code, making it harder for future maintainers to reason about deadlock safety when modifying either class.",
+      "evidence": "engine.py `_evaluate`, `_complete_error_if_current`; graph.py `_notify_synchronized` \u2192 `_on_graph_mutation` call chain",
+      "severity": "minor"
+    }
+  ],
+  "normalized_score": 83.33,
+  "repair_minutes": 10,
+  "reviewer": "claude-sonnet-4.6-high-blind-v1",
+  "schema_version": "1.0.0",
+  "scores": {
+    "architecture_fit": 3,
+    "clarity": 3,
+    "correctness_by_inspection": 4,
+    "maintainability": 3,
+    "robustness_by_design": 4,
+    "scope_restraint": 3
+  },
+  "summary": "All five documented bugs are correctly fixed: transitive invalidation now walks reverse-dependents; the flight key drops thread identity enabling proper cross-thread sharing; failed flights are cleaned up atomically and never cached; a post-compute revision-and-generation check prevents publishing stale results; and cycle detection uses a proper per-call DFS with local state. Lock ordering is consistently `graph._lock \u2192 engine._lock` across all paths (the RLock's re-entrancy handles the mutation listener path safely). Concurrency invariants required by DESIGN.md \u2014 no user code runs under locks, independent branches remain concurrent, results based on obsolete versions are discarded \u2014 are all upheld. Minor issues are a redundant BFS guard, the uncommon retry-via-exception idiom, and an undocumented locking convention. These are easy to address in review; the core implementation is sound and shippable with light cleanup.",
+  "would_ship": "minor_edits"
+}
